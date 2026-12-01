@@ -1,13 +1,12 @@
 # 捷徑端（iPhone Shortcuts）
 
-ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v3.1.0**，共 **310 個動作**。
-目前 [ClipSync.shortcut](ClipSync.shortcut) 已包含尚未發布到分享連結的修改（見文末「連結沿革」的「未發布」列），匯入前需先用 `shortcuts sign --mode anyone` 簽章。
+ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v3.2.0**（捷徑內的版本 `shortcutVersion` = 1），共 **310 個動作**。
 本文件是從實際捷徑檔解析出來的，動作編號與捷徑 App 裡由上到下的順序一致（註解也算一個動作）。
 
-- 分享連結：https://www.icloud.com/shortcuts/f55c3e0c46c745fdbeb86d426d88a71f（README.md「iPhone」段落）
+- 分享連結：https://www.icloud.com/shortcuts/8f6f71a43ce543b189f51c8570ce1f77（README.md「iPhone」段落）
 - 原始檔：[ClipSync.shortcut](ClipSync.shortcut)（未簽章 binary plist，由上面連結的 `shortcut` 欄位下載）
 - 重新解析：`python scripts/dump_shortcut.py docs/ClipSync.shortcut`
-- 更新捷徑後：重新下載檔案、覆蓋 `ClipSync.shortcut`、重跑解析，並更新本文件與 README 連結。
+- 更新捷徑後：重新下載檔案、覆蓋 `ClipSync.shortcut`、重跑解析與 `python scripts/check_shortcut.py`，並更新本文件與 README 的連結（文字連結和 QuickChart 的 QR code 網址兩處，`check_shortcut.py` 會檢查兩處是否一致）。
 
 > 取得方式：`https://www.icloud.com/shortcuts/api/records/<連結ID>` 回傳 JSON，其中 `fields.shortcut.value.downloadURL`（把 `${f}` 換成任意檔名）就是未簽章的 plist。
 
@@ -329,8 +328,8 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 
 | 日期 | commit | 連結 ID | 備註 |
 |---|---|---|---|
-| 未發布 | — | — | 上傳後記下回應的 `updatedAt`，不再把自己上傳的內容下載回來（225–230、240–245）；可從分享表單傳送單一項目並保留檔名（65–132）；修正 280 誤接 `fileName` 的引用；Safari 網頁與網址改為以文字送出網址（86–91）；金鑰不符時清空設定檔並通知重新配對，連線成功時通知開始同步（98–123、135–203、251–276）；啟動時比對捷徑版本，太舊時從 README 取出共享連結直接開啟，Windows 端太舊時通知（2–4、183–202）；移除 GET 動作殘留的請求本文，避免複製照片後被 iOS 以分享太多照片為由停止；分享時只把 html（Safari 網頁）轉成網址，避免影像轉 URL 失敗（77–85）；連線資料改成依 Wi-Fi 名稱分組儲存，換到沒有資料的網路時連線前就提示，新增的資料在連線成功後才寫入（5–64、161–182），金鑰不符時只刪除目前那一組 |
-| — | — | `f55c3e0c46c745fdbeb86d426d88a71f` | 目前版本 ClipSync v3.1.0；新增每輪把最近 10 分鐘的簡訊送到 `/otp` |
+| 2026-12-02 | — | `8f6f71a43ce543b189f51c8570ce1f77` | 目前版本 ClipSync v3.2.0（`shortcutVersion` 1；同內容先以名稱 ClipSync 發布過 `26b2358ab12e4d9bad54d2317acd2a61`，已改名重發）：上傳後記下回應的 `updatedAt`，不再把自己上傳的內容下載回來（225–230、240–245）；可從分享表單傳送單一項目並保留檔名（65–132）；修正 280 誤接 `fileName` 的引用；Safari 網頁與網址改為以文字送出網址（86–91）；金鑰不符時清空設定檔並通知重新配對，連線成功時通知開始同步（98–123、135–203、251–276）；啟動時比對捷徑版本，太舊時從 README 取出共享連結直接開啟，Windows 端太舊時通知（2–4、183–202）；移除 GET 動作殘留的請求本文，避免複製照片後被 iOS 以分享太多照片為由停止；分享時只把 html（Safari 網頁）轉成網址，避免影像轉 URL 失敗（77–85）；連線資料改成依 Wi-Fi 名稱分組儲存，換到沒有資料的網路時連線前就提示，新增的資料在連線成功後才寫入（5–64、161–182），金鑰不符時只刪除目前那一組 |
+| — | — | `f55c3e0c46c745fdbeb86d426d88a71f` | ClipSync v3.1.0；新增每輪把最近 10 分鐘的簡訊送到 `/otp` |
 | 2026-11-25 | — | `8205c3dfd71549cf9a78eb36c2d4ba07` | ClipSync v3.0.2；設定檔的讀取與儲存統一為「我的iPhone」同一位置 |
 | 2026-10-08 | `6d5aa97` | `53703918479549869180d8c095528262` | 讀取在「我的iPhone」、儲存在 iCloud Drive |
 | 2026-10-05 前 | — | `8fd10748b3ca494eaf19d899d190c8c3` | |

@@ -10,11 +10,11 @@ Windows と iPhone の間でクリップボードをリアルタイムに同期�
 
 ### iPhone
 
-[Shortcuts ショートカットを開く](https://www.icloud.com/shortcuts/f55c3e0c46c745fdbeb86d426d88a71f)
+[Shortcuts ショートカットを開く](https://www.icloud.com/shortcuts/8f6f71a43ce543b189f51c8570ce1f77)
 
 Safari でリンクを開き、「ショートカットを追加」をタップして保存します。下の QR コードを iPhone のカメラで読み取ってもリンクを開けます。
 
-<img src="docs/shortcut-qr.png" alt="ショートカットのダウンロード用 QR コード" width="200">
+<img src="https://quickchart.io/qr?text=https%3A%2F%2Fwww.icloud.com%2Fshortcuts%2F8f6f71a43ce543b189f51c8570ce1f77&size=200" alt="ショートカットのダウンロード用 QR コード" width="200">
 
 ## 使い方
 
@@ -162,7 +162,7 @@ python3 scripts/check_shortcut.py
 変更を公開する手順：
 
 1. iPhone のショートカットアプリで編集し、共有メニューから新しい iCloud リンクをコピーする
-2. この README の「iPhone」にあるリンクを差し替える（QR コード `docs/shortcut-qr.png` は、`main` に push すると GitHub Actions が更新する）
+2. この README の「iPhone」にあるリンクを差し替える。リンクの ID は文字のリンクと QR コード（[QuickChart](https://quickchart.io/) で表示している画像の URL）の 2 か所にあるので、両方を変える（QR コードの画像は保存していないので、生成し直す必要はない。2 か所の ID が一致しているかは `check_shortcut.py` が検査する）
 3. `https://www.icloud.com/shortcuts/api/records/<リンクの ID>` を開き、`fields.shortcut.value.downloadURL` の URL（`${f}` は任意のファイル名に置き換える）からダウンロードして `docs/ClipSync.shortcut` を上書きする
 4. 内容を解析して、[docs/shortcut.md](docs/shortcut.md) を更新する
 
