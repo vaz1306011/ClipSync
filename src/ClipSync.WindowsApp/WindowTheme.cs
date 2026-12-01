@@ -74,6 +74,49 @@ internal static class WindowTheme
         resources["SettingsCardBorderBrush"] = new System.Windows.Media.SolidColorBrush(isDark
             ? System.Windows.Media.Color.FromRgb(63, 63, 63)
             : System.Windows.Media.Color.FromRgb(225, 225, 225));
+        ApplyAccent(resources, isDark);
+    }
+
+    /// <summary>
+    /// WPF-UI only sets the accent colors through its accent manager, which needs a
+    /// WPF Application that this WinForms app does not have. Without them a primary
+    /// button has no background and a switch that is on turns transparent under the
+    /// mouse. Hover and pressed are the accent at 90% and 80% opacity, as in Fluent.
+    /// </summary>
+    private static void ApplyAccent(ResourceDictionary resources, bool isDark)
+    {
+        var accent = AccentFill(isDark);
+        var hover = System.Windows.Media.Color.FromArgb(0xE6, accent.R, accent.G, accent.B);
+        var pressed = System.Windows.Media.Color.FromArgb(0xCC, accent.R, accent.G, accent.B);
+
+        resources["AccentFillColorDefault"] = accent;
+        resources["AccentFillColorSecondary"] = hover;
+        resources["AccentFillColorTertiary"] = pressed;
+        resources["AccentFillColorDefaultBrush"] = new System.Windows.Media.SolidColorBrush(accent);
+        resources["AccentFillColorSecondaryBrush"] = new System.Windows.Media.SolidColorBrush(hover);
+        resources["AccentFillColorTertiaryBrush"] = new System.Windows.Media.SolidColorBrush(pressed);
+        resources["AccentButtonBackground"] = new System.Windows.Media.SolidColorBrush(accent);
+        resources["AccentButtonBackgroundPointerOver"] = new System.Windows.Media.SolidColorBrush(hover);
+        resources["AccentButtonBackgroundPressed"] = new System.Windows.Media.SolidColorBrush(pressed);
+    }
+
+    // Windows 11 fills accent controls with a darker shade of the accent in light
+    // mode and a lighter one in dark mode, so the text on them stays readable.
+    private static System.Windows.Media.Color AccentFill(bool isDark)
+    {
+        try
+        {
+            var color = new Windows.UI.ViewManagement.UISettings().GetColorValue(isDark
+                ? Windows.UI.ViewManagement.UIColorType.AccentLight2
+                : Windows.UI.ViewManagement.UIColorType.AccentDark1);
+            return System.Windows.Media.Color.FromRgb(color.R, color.G, color.B);
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or PlatformNotSupportedException)
+        {
+            return isDark
+                ? System.Windows.Media.Color.FromRgb(0x4C, 0xC2, 0xFF)
+                : System.Windows.Media.Color.FromRgb(0x00, 0x5F, 0xB8);
+        }
     }
 
     private static bool SystemUsesDarkTheme()
