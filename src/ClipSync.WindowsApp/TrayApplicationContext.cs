@@ -1,5 +1,6 @@
 using ClipSync.WindowsApp.Server;
 using Microsoft.Win32;
+using System.Diagnostics;
 using System.Reflection;
 using Microsoft.Toolkit.Uwp.Notifications;
 
@@ -29,6 +30,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     // Toast argument carrying the code, so each entry in the notification
     // center copies its own one.
     private const string OtpArgument = "otp";
+    private const string UpdateArgument = "update";
 
     private OtpPopupForm? _otpPopup;
 
@@ -70,6 +72,20 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _trayIcon.ContextMenuStrip = menu;
         _trayIcon.MouseDoubleClick += OnTrayDoubleClick;
+
+        _ = NotifyIfUpdateAvailableAsync();
+    }
+
+    private static async Task NotifyIfUpdateAvailableAsync()
+    {
+        if (await UpdateChecker.FindNewerReleaseAsync() is not { } release)
+            return;
+
+        new ToastContentBuilder()
+            .AddArgument(UpdateArgument, release.Url)
+            .AddText($"ClipSync {release.Tag} が公開されています")
+            .AddText("クリックでダウンロードページを開く")
+            .Show();
     }
 
     private void OnTrayDoubleClick(object? sender, MouseEventArgs e)
@@ -355,7 +371,16 @@ internal sealed class TrayApplicationContext : ApplicationContext
     // The non-notifying write also keeps the code from syncing back to the phone.
     private void OnToastActivated(ToastNotificationActivatedEventArgsCompat e)
     {
-        if (!ToastArguments.Parse(e.Argument).TryGetValue(OtpArgument, out var code))
+        var arguments = ToastArguments.Parse(e.Argument);
+
+        if (arguments.TryGetValue(UpdateArgument, out var releaseUrl))
+        {
+            if (releaseUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+                Process.Start(new ProcessStartInfo(releaseUrl) { UseShellExecute = true });
+            return;
+        }
+
+        if (!arguments.TryGetValue(OtpArgument, out var code))
         {
             return;
         }
