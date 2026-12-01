@@ -91,6 +91,14 @@ internal sealed class TrayApplicationContext : ApplicationContext
             return;
         }
 
+        // A settings dialog opened over the QR window would disable it, and its
+        // own QR button would then only find that disabled window.
+        if (_qrCodeWindow is not null)
+        {
+            _qrCodeWindow.Activate();
+            return;
+        }
+
         try
         {
             _settingsWindow = new SettingsWindow(_config, ApplySettingsAsync, ShowPairingQrCode, GetConnectionStatus);
