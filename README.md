@@ -69,7 +69,7 @@ iPhone（Shortcuts）
 | メソッド | パス              | 説明                                                                                                                                                                                                      |
 | -------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST`   | `/clipboard`      | テキストまたはファイルをアップロード（生のバイト列。ファイルの場合は `X-Content-Type: file`、`X-File-Name`、`X-Extension` ヘッダーを付与。日本語などを含むファイル名はパーセントエンコードする）。受け付けたときは `/clipboard/meta` と同じ形式でメタ情報を返す |
-| `GET`    | `/clipboard/meta` | 現在のクリップボードのメタ情報（種類・ファイル名・MIME・更新日時）を取得                                                                                                                                  |
+| `GET`    | `/clipboard/meta` | 現在のクリップボードのメタ情報（種類・ファイル名・MIME・更新日時）と、このサーバーで動くショートカットの最低バージョン（`minShortcutVersion`）を取得                                                                                                                                  |
 | `GET`    | `/clipboard/data` | 現在のクリップボードの実体（生のバイト列）を取得                                                                                                                                                          |
 | `POST`   | `/otp`            | SMS 本文（UTF-8 テキスト、64 KB まで。複数は `<<ClipSync:next>>` 区切り、新しい順）から認証コードを抽出して通知。処理済みは無視する                                                                       |
 
@@ -139,6 +139,7 @@ dotnet run --project src/ClipSync.WindowsApp
 - ヘッダー名（`X-ClipSync-Key`、`X-Content-Type`、`X-Extension`）
 - `/clipboard/meta` の項目名（`updatedAt`、`type`、`fileName`）と `type` の値（`text` / `file`）
 - ペアリング QR コードの項目名（`url`、`key`）
+- ショートカットのバージョン（`ClipSyncServer.MinShortcutVersion` とショートカット冒頭の `shortcutVersion`。両側が一緒に変わったときは両方を上げる）
 - `/otp` の区切り文字（`OtpInbox.Separator`。現在のショートカットは `/otp` 未対応）
 
 同期の間隔はショートカットだけで変更できます（ループ末尾の「待機」アクション）。

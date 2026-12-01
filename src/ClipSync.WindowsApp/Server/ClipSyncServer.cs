@@ -29,6 +29,14 @@ internal sealed class ClipSyncServer
     private const string ExtensionHeader = "X-Extension";
     private const int MaxOtpBodyBytes = 64 * 1024;
 
+    /// <summary>
+    /// The oldest iPhone shortcut that works with this server, reported as
+    /// minShortcutVersion. The shortcut compares it with its own version on
+    /// start and asks to update when older. Raise it together with the
+    /// shortcut's version whenever the two sides change in step.
+    /// </summary>
+    public const int MinShortcutVersion = 1;
+
     // The sender only tells us the file extension (locale-proof — Shortcuts'
     // human-readable "type" names get translated, extensions never do); we
     // build the actual file name and guess a MIME type from it here.
@@ -503,7 +511,8 @@ internal sealed class ClipSyncServer
         payload.Type == ClipboardContentType.File ? "file" : "text",
         payload.FileName,
         payload.MimeType,
-        payload.UpdatedAt);
+        payload.UpdatedAt,
+        MinShortcutVersion);
 
     /// <summary>
     /// Windows-side sockets exist purely as a "something changed" push
@@ -583,4 +592,4 @@ internal sealed class ClipSyncServer
 
 internal sealed record ClientContact(DateTimeOffset At, IPAddress Address);
 
-internal sealed record ClipboardMetaDto(string Type, string? FileName, string? MimeType, DateTimeOffset UpdatedAt);
+internal sealed record ClipboardMetaDto(string Type, string? FileName, string? MimeType, DateTimeOffset UpdatedAt, int MinShortcutVersion);
