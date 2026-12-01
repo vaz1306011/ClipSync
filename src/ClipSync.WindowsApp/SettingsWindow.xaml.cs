@@ -34,11 +34,10 @@ public partial class SettingsWindow : FluentWindow
         _savedConfig = config;
         _sharedKey = config.SharedSecret;
         InitializeComponent();
-        var theme = WindowTheme.Resolve(config);
         ShowValues(config);
         UpdateKeyDisplay();
-        WindowTheme.Apply(Resources, theme);
-        ThemePicker.SelectedIndex = theme == ApplicationTheme.Dark ? 1 : 0;
+        ThemePicker.SelectedIndex = (int)WindowTheme.Read(config);
+        WindowTheme.Track(this, () => SelectedTheme);
         ThemePicker.SelectionChanged += ThemePicker_SelectionChanged;
 
         _savedValues = CaptureSettingsValues();
@@ -111,11 +110,10 @@ public partial class SettingsWindow : FluentWindow
     private void UpdateApplyButton() => ApplyButton.IsEnabled = HasChanges;
 
     // What the window shows now, which may not be applied yet.
-    internal ApplicationTheme SelectedTheme =>
-        ThemePicker.SelectedIndex == 1 ? ApplicationTheme.Dark : ApplicationTheme.Light;
+    internal ThemeSetting SelectedTheme => (ThemeSetting)Math.Max(ThemePicker.SelectedIndex, 0);
 
     private void ThemePicker_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        WindowTheme.Apply(Resources, SelectedTheme);
+        WindowTheme.Apply(Resources, WindowTheme.Resolve(SelectedTheme));
 
     private void ShowPairingQrCode_Click(object sender, RoutedEventArgs e)
     {
@@ -170,7 +168,7 @@ public partial class SettingsWindow : FluentWindow
         // stays: it identifies the paired devices and has no default.
         var defaults = new AppConfig();
         ShowValues(defaults);
-        ThemePicker.SelectedIndex = defaults.DarkTheme == true ? 1 : 0;
+        ThemePicker.SelectedIndex = (int)ThemeSetting.System;
         UpdateApplyButton();
     }
 
@@ -220,7 +218,8 @@ public partial class SettingsWindow : FluentWindow
         next.DetectOtp = DetectOtpBox.IsChecked == true;
         next.NormalizeOtp = NormalizeOtpBox.IsChecked == true;
         next.ExcludeOtpUrls = ExcludeOtpUrlsBox.IsChecked == true;
-        next.DarkTheme = ThemePicker.SelectedIndex == 1;
+        next.Theme = (int)SelectedTheme;
+        next.DarkTheme = null;
         next.OtpNotificationMode = NotificationModePicker.SelectedIndex;
         next.OtpPopupSeconds = ReadNumber(PopupSecondsBox.Text, 1, 3600, "コードボタンの表示時間");
         next.FileLimitMb = ReadNumber(FileLimitBox.Text, 0, int.MaxValue, "サイズ上限");

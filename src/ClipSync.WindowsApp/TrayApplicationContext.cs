@@ -376,7 +376,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var payload = PairingQrCode.BuildPayload(serverUrl, _config.SharedSecret);
         using var qrImage = PairingQrCode.GenerateImage(payload);
 
-        var window = new QrCodeWindow(qrImage, _settingsWindow?.SelectedTheme ?? WindowTheme.Resolve(_config));
+        var window = new QrCodeWindow(qrImage, _settingsWindow?.SelectedTheme ?? WindowTheme.Read(_config));
         if (_settingsWindow is { IsVisible: true })
         {
             window.Owner = _settingsWindow;

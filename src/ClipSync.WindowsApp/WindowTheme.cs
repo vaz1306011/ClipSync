@@ -1,9 +1,18 @@
 using ClipSync.WindowsApp.Server;
+using Microsoft.Win32;
 using System.Windows;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Markup;
 
 namespace ClipSync.WindowsApp;
+
+/// <summary>The theme choice in settings. The values match the picker's order.</summary>
+internal enum ThemeSetting
+{
+    System = 0,
+    Light = 1,
+    Dark = 2,
+}
 
 /// <summary>
 /// The light/dark colors shared by the app's WPF windows. Each window merges
@@ -14,10 +23,42 @@ internal static class WindowTheme
     private static readonly string ThemePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipSync", "theme.txt");
 
-    public static ApplicationTheme Resolve(AppConfig config) =>
-        config.DarkTheme is { } dark
-            ? (dark ? ApplicationTheme.Dark : ApplicationTheme.Light)
-            : ReadTheme();
+    public static ThemeSetting Read(AppConfig config) => config.Theme switch
+    {
+        { } theme when Enum.IsDefined((ThemeSetting)theme) => (ThemeSetting)theme,
+        // Older configs only stored light or dark.
+        _ when config.DarkTheme is { } dark => dark ? ThemeSetting.Dark : ThemeSetting.Light,
+        _ => ReadThemeFile() ?? ThemeSetting.System,
+    };
+
+    public static ApplicationTheme Resolve(ThemeSetting setting) => setting switch
+    {
+        ThemeSetting.Light => ApplicationTheme.Light,
+        ThemeSetting.Dark => ApplicationTheme.Dark,
+        _ => SystemUsesDarkTheme() ? ApplicationTheme.Dark : ApplicationTheme.Light,
+    };
+
+    /// <summary>
+    /// Applies the window's theme now and again whenever the Windows app mode
+    /// changes, so "follow system" keeps up while the window is open.
+    /// </summary>
+    public static void Track(Window window, Func<ThemeSetting> getSetting)
+    {
+        Apply(window.Resources, Resolve(getSetting()));
+
+        UserPreferenceChangedEventHandler onChanged = (_, e) =>
+        {
+            if (e.Category != UserPreferenceCategory.General)
+                return;
+            window.Dispatcher.BeginInvoke(() =>
+            {
+                if (getSetting() == ThemeSetting.System)
+                    Apply(window.Resources, Resolve(ThemeSetting.System));
+            });
+        };
+        SystemEvents.UserPreferenceChanged += onChanged;
+        window.Closed += (_, _) => SystemEvents.UserPreferenceChanged -= onChanged;
+    }
 
     public static void Apply(ResourceDictionary resources, ApplicationTheme theme)
     {
@@ -35,17 +76,33 @@ internal static class WindowTheme
             : System.Windows.Media.Color.FromRgb(225, 225, 225));
     }
 
-    private static ApplicationTheme ReadTheme()
+    private static bool SystemUsesDarkTheme()
     {
         try
         {
-            return File.Exists(ThemePath) && File.ReadAllText(ThemePath).Trim() == nameof(ApplicationTheme.Dark)
-                ? ApplicationTheme.Dark
-                : ApplicationTheme.Light;
+            using var key = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is int light && light == 0;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
+    private static ThemeSetting? ReadThemeFile()
+    {
+        try
+        {
+            if (!File.Exists(ThemePath))
+                return null;
+            return File.ReadAllText(ThemePath).Trim() == nameof(ApplicationTheme.Dark)
+                ? ThemeSetting.Dark
+                : ThemeSetting.Light;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ApplicationTheme.Light;
+            return null;
         }
     }
 }

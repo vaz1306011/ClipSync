@@ -8,6 +8,9 @@ internal sealed class AppConfig
     public int Port { get; set; } = 913;
     public string SharedSecret { get; set; } = string.Empty;
 
+    // 0: follow Windows, 1: light, 2: dark. Null until first saved.
+    public int? Theme { get; set; }
+    // Replaced by Theme; still read from older configs.
     public bool? DarkTheme { get; set; }
     public bool StartOnSignIn { get; set; }
     // 0: settings window, 1: pairing QR code.

@@ -1,6 +1,5 @@
 using System.Drawing.Imaging;
 using System.Windows.Media.Imaging;
-using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace ClipSync.WindowsApp;
@@ -12,10 +11,10 @@ namespace ClipSync.WindowsApp;
 /// </summary>
 public partial class QrCodeWindow : FluentWindow
 {
-    internal QrCodeWindow(Bitmap qrImage, ApplicationTheme theme)
+    internal QrCodeWindow(Bitmap qrImage, ThemeSetting theme)
     {
         InitializeComponent();
-        WindowTheme.Apply(Resources, theme);
+        WindowTheme.Track(this, () => theme);
         QrImage.Source = ToImageSource(qrImage);
     }
 

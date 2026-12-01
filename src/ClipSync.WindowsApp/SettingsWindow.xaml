@@ -183,6 +183,7 @@
                                     <DockPanel>
                                         <ComboBox x:Name="ThemePicker" DockPanel.Dock="Right" VerticalAlignment="Center" Width="260"
                                                   AutomationProperties.Name="配色テーマ">
+                                            <ComboBoxItem Content="システム設定に合わせる" />
                                             <ComboBoxItem Content="ライト" />
                                             <ComboBoxItem Content="ダーク" />
                                         </ComboBox>
