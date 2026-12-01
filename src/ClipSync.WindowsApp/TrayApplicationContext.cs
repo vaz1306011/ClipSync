@@ -141,7 +141,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private async Task ReloadConfigAsync()
     {
-        if (_settingsWindow is not null)
+        // The open QR code would keep showing the old port and key.
+        if (_settingsWindow is not null || _qrCodeWindow is not null)
             return;
 
         try
