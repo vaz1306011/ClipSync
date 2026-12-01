@@ -1,0 +1,133 @@
+using ClipSync.WindowsApp.Server;
+
+namespace ClipSync.WindowsApp.Tests;
+
+// The echo guard: what Windows reads back after writing a phone's content
+// must count as the same, or it is sent back to the phone as a new copy.
+public class EchoGuardTests
+{
+    [Fact]
+    public void Same_text_with_other_line_endings_is_the_same() =>
+        Assert.True(ClipboardWatcher.HasSameContent(
+            ClipboardPayload.ForText("a\r\nb"), ClipboardPayload.ForText("a\nb")));
+
+    [Fact]
+    public void Different_text_is_not_the_same() =>
+        Assert.False(ClipboardWatcher.HasSameContent(
+            ClipboardPayload.ForText("a"), ClipboardPayload.ForText("b")));
+
+    [Fact]
+    public void Same_file_bytes_are_the_same_whatever_the_name() =>
+        Assert.True(ClipboardWatcher.HasSameContent(
+            ClipboardPayload.ForFile("a.png", "image/png", [1, 2, 3]),
+            ClipboardPayload.ForFile("b.png", "image/png", [1, 2, 3])));
+
+    [Fact]
+    public void Text_and_file_are_never_the_same() =>
+        Assert.False(ClipboardWatcher.HasSameContent(
+            ClipboardPayload.ForText("abc"),
+            ClipboardPayload.ForFile("abc.txt", "text/plain", "abc"u8.ToArray())));
+}
+
+public class UpdateCheckerTests
+{
+    [Theory]
+    [InlineData("v3.0.1", "3.0.0.0", true)]
+    [InlineData("v3.1.0", "3.0.9.0", true)]
+    [InlineData("v3.0.1", "3.0.1.0", false)]
+    [InlineData("v3.0.0", "3.0.1.0", false)]
+    [InlineData("3.0.2", "3.0.1.0", true)]
+    [InlineData("v3.1.0-beta", "3.0.0.0", false)]
+    [InlineData("latest", "3.0.0.0", false)]
+    public void Compares_tag_with_installed_version(string tag, string installed, bool newer) =>
+        Assert.Equal(newer, UpdateChecker.IsNewer(tag, Version.Parse(installed)));
+}
+
+public class AppConfigTests
+{
+    private static readonly ClipboardPayload Text = ClipboardPayload.ForText("x");
+    private static readonly ClipboardPayload Image = ClipboardPayload.ForFile("a.png", "image/png", new byte[10]);
+    private static readonly ClipboardPayload File = ClipboardPayload.ForFile("a.pdf", "application/pdf", new byte[10]);
+
+    [Fact]
+    public void Paused_allows_nothing()
+    {
+        var config = new AppConfig { SyncPaused = true };
+        Assert.False(config.AllowsClipboard(Text));
+        Assert.False(config.AllowsClipboard(Image));
+        Assert.False(config.AllowsClipboard(File));
+    }
+
+    [Fact]
+    public void Each_kind_follows_its_own_switch()
+    {
+        var config = new AppConfig { SyncText = false, SyncImages = true, SyncFiles = false };
+        Assert.False(config.AllowsClipboard(Text));
+        Assert.True(config.AllowsClipboard(Image));
+        Assert.False(config.AllowsClipboard(File));
+    }
+
+    [Fact]
+    public void Ignoring_local_files_only_blocks_local_ones()
+    {
+        var config = new AppConfig { IgnoreLocalFiles = true };
+        Assert.False(config.AllowsClipboard(File, local: true));
+        Assert.True(config.AllowsClipboard(File));
+    }
+
+    [Fact]
+    public void Size_limit_is_in_megabytes()
+    {
+        var config = new AppConfig { FileLimitMb = 1 };
+        Assert.True(config.AllowsClipboard(ClipboardPayload.ForFile("a.pdf", "application/pdf", new byte[1024 * 1024])));
+        Assert.False(config.AllowsClipboard(ClipboardPayload.ForFile("a.pdf", "application/pdf", new byte[1024 * 1024 + 1])));
+    }
+}
+
+public class OtpTests
+{
+    private static readonly AppConfig Config = new();
+
+    [Theory]
+    [InlineData("Your verification code is 482913.", "482913")]
+    [InlineData("【Example】認証コード：123456（10分間有効）", "123456")]
+    [InlineData("驗證碼 5821，請勿告知他人", "5821")]
+    [InlineData("Your code is 123456\n\n@example.com #654321", "654321")]
+    public void Finds_the_code(string message, string code) =>
+        Assert.Equal(code, OtpExtractor.Extract(message, Config));
+
+    [Theory]
+    [InlineData("明日 2026/12/01 10:30 にお届けします")]
+    [InlineData("お支払い 12345円 ありがとうございました")]
+    public void Ignores_messages_that_are_not_verification(string message) =>
+        Assert.Null(OtpExtractor.Extract(message, Config));
+
+    [Fact]
+    public void Url_digits_are_not_taken_as_the_code() =>
+        Assert.Equal("112233", OtpExtractor.Extract("code 112233 https://example.com/r/998877", Config));
+
+    [Fact]
+    public void Inbox_reports_each_message_once()
+    {
+        var inbox = new OtpInbox();
+        var now = DateTimeOffset.UtcNow;
+        var body = "code 111111" + OtpInbox.Separator + "code 222222";
+
+        // Newest first in the body, so the older one is announced first.
+        Assert.Equal(["222222", "111111"], inbox.TakeNewCodes(body, now, Config));
+        Assert.Empty(inbox.TakeNewCodes(body, now.AddSeconds(1), Config));
+        Assert.Equal(["333333"], inbox.TakeNewCodes("code 333333" + OtpInbox.Separator + body, now.AddSeconds(2), Config));
+    }
+}
+
+public class RtfConverterTests
+{
+    [Fact]
+    public void Extracts_plain_text() =>
+        Assert.Equal("Hello world", RtfConverter.TryConvertToText(
+            "{\\rtf1\\ansi{\\fonttbl\\f0 Helvetica;}\\f0 Hello \\b world\\b0}"u8.ToArray()));
+
+    [Fact]
+    public void Rejects_non_rtf() =>
+        Assert.Null(RtfConverter.TryConvertToText("plain"u8.ToArray()));
+}

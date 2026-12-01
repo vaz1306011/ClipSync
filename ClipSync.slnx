@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/ClipSync.WindowsApp/ClipSync.WindowsApp.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClipSync.WindowsApp.Tests/ClipSync.WindowsApp.Tests.csproj" />
+  </Folder>
 </Solution>
