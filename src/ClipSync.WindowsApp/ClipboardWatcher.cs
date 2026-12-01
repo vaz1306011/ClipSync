@@ -38,7 +38,13 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
 
-    private bool _suppressNext;
+    // What we last wrote for a remote client. Setting the clipboard can raise
+    // WM_CLIPBOARDUPDATE more than once (Clipboard.SetText flushes the OLE data
+    // object, which counts as another update), so a one-shot flag let the
+    // later ones through as local copies: they got a new updatedAt, and the
+    // device that sent the content downloaded it back (as plain text, for
+    // formatted text). Updates are ignored while the clipboard still holds it.
+    private ClipboardPayload? _lastWritten;
     private readonly Func<AppConfig> _getConfig;
 
     public event EventHandler<ClipboardPayload>? ClipboardChanged;
@@ -67,12 +73,6 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
 
     private void HandleClipboardUpdate()
     {
-        if (_suppressNext)
-        {
-            _suppressNext = false;
-            return;
-        }
-
         ClipboardPayload? payload;
 
         try
@@ -92,6 +92,14 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
         if (payload is null)
         {
             return;
+        }
+
+        if (_lastWritten is { } written)
+        {
+            if (HasSameContent(payload, written))
+                return;
+
+            _lastWritten = null;
         }
 
         ClipboardChanged?.Invoke(this, payload);
@@ -154,7 +162,7 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
     /// </summary>
     public void SetClipboardPayloadWithoutNotifying(ClipboardPayload payload)
     {
-        _suppressNext = true;
+        _lastWritten = payload;
 
         try
         {
@@ -184,8 +192,19 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
         {
             // Malformed payload from a client (bad image bytes, clipboard locked by
             // another process, etc.) — never let this take down the whole app.
-            _suppressNext = false;
+            _lastWritten = null;
         }
+    }
+
+    private static bool HasSameContent(ClipboardPayload read, ClipboardPayload written)
+    {
+        if (read.Type != written.Type)
+            return false;
+
+        // The clipboard may hand text back with CRLF line endings.
+        return read.Type == ClipboardContentType.Text
+            ? (read.Text ?? string.Empty).ReplaceLineEndings() == (written.Text ?? string.Empty).ReplaceLineEndings()
+            : (read.Data ?? []).AsSpan().SequenceEqual(written.Data ?? []);
     }
 
     public void Dispose()
