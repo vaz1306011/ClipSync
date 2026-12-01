@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using System.Net.WebSockets;
 using System.Text;
@@ -91,11 +92,33 @@ internal sealed class ClipSyncServer
     private void RecordContact(HttpContext context)
     {
         // Requests from this PC itself say nothing about the phone.
-        if (context.Connection.RemoteIpAddress is not { } address || IPAddress.IsLoopback(address))
+        if (context.Connection.RemoteIpAddress is not { } address || IsFromThisPc(address))
             return;
 
         _lastContact = new ClientContact(
             DateTimeOffset.Now, address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
+    }
+
+    // Loopback, or one of this PC's own addresses (a local client may use the
+    // LAN URL from the pairing QR code).
+    private static bool IsFromThisPc(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+
+        if (IPAddress.IsLoopback(address))
+            return true;
+
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .SelectMany(nic => nic.GetIPProperties().UnicastAddresses)
+                .Any(unicast => unicast.Address.Equals(address));
+        }
+        catch (NetworkInformationException)
+        {
+            return false;
+        }
     }
 
     private void DisconnectClients()
@@ -385,7 +408,7 @@ internal sealed class ClipSyncServer
                     return;
                 }
                 _sockets.Add(socket);
-                if (context.Connection.RemoteIpAddress is { } address && !IPAddress.IsLoopback(address))
+                if (context.Connection.RemoteIpAddress is { } address && !IsFromThisPc(address))
                     _phoneSockets.Add(socket);
             }
 
