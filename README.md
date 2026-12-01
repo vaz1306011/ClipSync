@@ -85,6 +85,20 @@ iPhone（Shortcuts）
 dotnet run --project src/ClipSync.WindowsApp
 ```
 
+テストを実行する場合（Windows のみ。サーバーはループバックの空きポートで起動する）：
+
+```bash
+dotnet test tests/ClipSync.WindowsApp.Tests
+```
+
+ショートカットのファイルを Windows 側と照らし合わせて検査する場合（どの OS でも可）：
+
+```bash
+python3 scripts/check_shortcut.py
+```
+
+`main` への push と Pull Request では、GitHub Actions がこの 2 つを自動的に実行します。
+
 `v*` タグを push すると、GitHub Actions が自動的にビルドして Release を作成します。
 
 ## プログラムの調整方法
@@ -154,4 +168,10 @@ dotnet run --project src/ClipSync.WindowsApp
 
 ```bash
 python3 scripts/dump_shortcut.py docs/ClipSync.shortcut
+```
+
+5. 検査スクリプトで、Windows 側との食い違い（存在しないパスやヘッダー、後で実行されるアクションの出力の参照、本文付きの GET、バージョンの不一致など）がないことを確認する
+
+```bash
+python3 scripts/check_shortcut.py
 ```

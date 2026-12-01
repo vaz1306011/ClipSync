@@ -200,7 +200,7 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
         }
     }
 
-    private static bool HasSameContent(ClipboardPayload read, ClipboardPayload written)
+    internal static bool HasSameContent(ClipboardPayload read, ClipboardPayload written)
     {
         if (read.Type != written.Type)
             return false;

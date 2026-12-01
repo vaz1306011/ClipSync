@@ -1,0 +1,176 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using ClipSync.WindowsApp.Server;
+
+namespace ClipSync.WindowsApp.Tests;
+
+// Drives the server over HTTP the way the iPhone shortcut does, on loopback.
+public sealed class ServerApiTests : IAsyncLifetime
+{
+    private const string Key = "test-key";
+    private readonly AppConfig _config = new() { Port = FreePort(), SharedSecret = Key };
+    private readonly ClipboardStore _store = new();
+    private ClipSyncServer _server = null!;
+    private HttpClient _http = null!;
+    private readonly List<ClipboardPayload> _received = [];
+
+    public async Task InitializeAsync()
+    {
+        _server = new ClipSyncServer(_config, _store, new DeviceStore()) { ListenHost = "127.0.0.1" };
+        _server.RemoteClipboardReceived += (_, payload) => _received.Add(payload);
+        await _server.StartAsync();
+        _http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{_config.Port}") };
+    }
+
+    public async Task DisposeAsync()
+    {
+        _http.Dispose();
+        await _server.StopAsync();
+    }
+
+    private static int FreePort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    private HttpRequestMessage Request(HttpMethod method, string path, string? key = Key)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (key is not null)
+            request.Headers.Add("X-ClipSync-Key", key);
+        return request;
+    }
+
+    private Task<HttpResponseMessage> UploadText(string text) =>
+        _http.SendAsync(WithBody(Request(HttpMethod.Post, "/clipboard"), Encoding.UTF8.GetBytes(text), ("X-Content-Type", "text")));
+
+    private Task<HttpResponseMessage> UploadFile(byte[] bytes, params (string Name, string Value)[] headers) =>
+        _http.SendAsync(WithBody(Request(HttpMethod.Post, "/clipboard"), bytes, [("X-Content-Type", "file"), .. headers]));
+
+    private static HttpRequestMessage WithBody(HttpRequestMessage request, byte[] body, params (string Name, string Value)[] headers)
+    {
+        request.Content = new ByteArrayContent(body);
+        foreach (var (name, value) in headers)
+            request.Headers.Add(name, value);
+        return request;
+    }
+
+    private async Task<JsonElement> Meta()
+    {
+        var response = await _http.SendAsync(Request(HttpMethod.Get, "/clipboard/meta"));
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    [Fact]
+    public async Task Wrong_key_gets_401_with_unauthorized_body()
+    {
+        // The shortcut compares the body with "unauthorized" to ask for pairing again.
+        foreach (var key in new[] { "wrong", null })
+        {
+            var response = await _http.SendAsync(Request(HttpMethod.Get, "/clipboard/meta", key));
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal("unauthorized", await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Meta_reports_the_minimum_shortcut_version()
+    {
+        var meta = await Meta();
+        Assert.Equal(ClipSyncServer.MinShortcutVersion, meta.GetProperty("minShortcutVersion").GetInt32());
+    }
+
+    [Fact]
+    public async Task Upload_returns_the_same_updatedAt_that_meta_reports()
+    {
+        // The shortcut records this updatedAt so it doesn't download its own upload back.
+        var response = await UploadText("hello");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var uploaded = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var meta = await Meta();
+        Assert.Equal(uploaded.GetProperty("updatedAt").GetString(), meta.GetProperty("updatedAt").GetString());
+        Assert.Equal("text", meta.GetProperty("type").GetString());
+        Assert.Equal(ClipSyncServer.MinShortcutVersion, uploaded.GetProperty("minShortcutVersion").GetInt32());
+    }
+
+    [Fact]
+    public async Task Uploaded_text_is_handed_to_windows_and_served_back()
+    {
+        await UploadText("こんにちは\nworld");
+
+        Assert.Equal("こんにちは\nworld", Assert.Single(_received).Text);
+        var data = await _http.SendAsync(Request(HttpMethod.Get, "/clipboard/data"));
+        Assert.Equal("こんにちは\nworld", await data.Content.ReadAsStringAsync());
+        Assert.StartsWith("text/plain", data.Content.Headers.ContentType!.ToString());
+    }
+
+    [Fact]
+    public async Task Paused_upload_is_not_accepted_and_meta_does_not_move()
+    {
+        await UploadText("before");
+        var before = (await Meta()).GetProperty("updatedAt").GetString();
+
+        var paused = _config.Copy();
+        paused.SyncPaused = true;
+        _server.UpdateConfig(paused);
+        var response = await UploadText("while paused");
+
+        // 204 with no body: the shortcut reads no updatedAt and tells the user it wasn't accepted.
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(before, (await Meta()).GetProperty("updatedAt").GetString());
+        Assert.Single(_received);
+    }
+
+    [Fact]
+    public async Task Shared_file_keeps_its_percent_encoded_name()
+    {
+        await UploadFile("%PDF"u8.ToArray(), ("X-Extension", "pdf"), ("X-File-Name", Uri.EscapeDataString("日本語の資料.pdf")));
+
+        var meta = await Meta();
+        Assert.Equal("file", meta.GetProperty("type").GetString());
+        Assert.Equal("日本語の資料.pdf", meta.GetProperty("fileName").GetString());
+        Assert.Equal("application/pdf", meta.GetProperty("mimeType").GetString());
+    }
+
+    [Fact]
+    public async Task Copied_file_without_a_name_is_called_clipboard()
+    {
+        await UploadFile([1, 2, 3], ("X-Extension", "zip"));
+        Assert.Equal("clipboard.zip", (await Meta()).GetProperty("fileName").GetString());
+    }
+
+    [Fact]
+    public async Task Shared_file_with_a_device_name_is_renamed()
+    {
+        await UploadFile("x"u8.ToArray(), ("X-Extension", "txt"), ("X-File-Name", "nul.txt"));
+        Assert.Equal("_nul.txt", (await Meta()).GetProperty("fileName").GetString());
+    }
+
+    [Fact]
+    public async Task Web_page_shared_as_html_becomes_its_address()
+    {
+        var page = "<html><head><link rel=\"canonical\" href=\"https://example.com/page\"></head><body>x</body></html>";
+        await UploadFile(Encoding.UTF8.GetBytes(page), ("X-Extension", "html"));
+
+        Assert.Equal("text", (await Meta()).GetProperty("type").GetString());
+        Assert.Equal("https://example.com/page", Assert.Single(_received).Text);
+    }
+
+    [Fact]
+    public async Task Empty_upload_is_rejected()
+    {
+        var response = await UploadText("");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(_received);
+    }
+}

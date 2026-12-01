@@ -174,6 +174,9 @@ internal sealed class ClipSyncServer
     /// <summary>Fired with the code extracted from an SMS posted to /otp.</summary>
     public event EventHandler<string>? OtpReceived;
 
+    /// <summary>All interfaces by default, so the phone can reach it; tests use loopback.</summary>
+    internal string ListenHost { get; init; } = "0.0.0.0";
+
     public ClipSyncServer(AppConfig config, ClipboardStore store, DeviceStore devices)
     {
         _config = config;
@@ -184,7 +187,7 @@ internal sealed class ClipSyncServer
     public async Task StartAsync()
     {
         var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseUrls($"http://0.0.0.0:{_config.Port}");
+        builder.WebHost.UseUrls($"http://{ListenHost}:{_config.Port}");
         builder.Logging.ClearProviders();
 
         var app = builder.Build();
@@ -439,7 +442,7 @@ internal sealed class ClipSyncServer
     // Header values are ASCII only, so clients percent-encode the name (the
     // shortcut's "URL Encode" action); a plain ASCII name passes through. Only
     // the last path segment is kept, since the name becomes a temp file path.
-    private static string DecodeFileName(string header)
+    internal static string DecodeFileName(string header)
     {
         if (header.Length == 0)
             return string.Empty;

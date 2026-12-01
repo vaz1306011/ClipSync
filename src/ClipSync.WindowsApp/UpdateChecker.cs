@@ -31,12 +31,7 @@ internal static class UpdateChecker
             var tag = root.GetProperty("tag_name").GetString();
             var url = root.GetProperty("html_url").GetString();
 
-            if (tag is null || url is null || !Version.TryParse(tag.TrimStart('v', 'V'), out var latest))
-                return null;
-
-            // Compare as major.minor.patch: tags have three parts, the assembly four.
-            var installed = new Version(current.Major, current.Minor, Math.Max(current.Build, 0));
-            return latest > installed ? (tag, url) : null;
+            return tag is not null && url is not null && IsNewer(tag, current) ? (tag, url) : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
                                    or JsonException or KeyNotFoundException or InvalidOperationException)
@@ -44,5 +39,15 @@ internal static class UpdateChecker
             // Offline, rate-limited, or no release yet: try again next start.
             return null;
         }
+    }
+
+    /// <summary>Whether a release tag such as "v3.1.0" is newer than the installed version.</summary>
+    internal static bool IsNewer(string tag, Version installed)
+    {
+        if (!Version.TryParse(tag.TrimStart('v', 'V'), out var latest))
+            return false;
+
+        // Compare as major.minor.patch: tags have three parts, the assembly four.
+        return latest > new Version(installed.Major, installed.Minor, Math.Max(installed.Build, 0));
     }
 }
