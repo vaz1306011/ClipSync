@@ -6,7 +6,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
-using MessageBoxResult = System.Windows.MessageBoxResult;
 
 namespace ClipSync.WindowsApp;
 
@@ -24,6 +23,7 @@ public partial class SettingsWindow : FluentWindow
     private object?[] _savedValues;
     private bool _saving;
     private bool _allowClose;
+    private bool _dialogOpen;
 
     internal SettingsWindow(AppConfig config, Func<AppConfig, Task> applySettings, Action showPairingQrCode,
         Func<ConnectionStatus> getConnectionStatus)
@@ -145,11 +145,11 @@ public partial class SettingsWindow : FluentWindow
         VisibleKeyBox.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void RegenerateKey_Click(object sender, RoutedEventArgs e)
+    private async void RegenerateKey_Click(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show(this, "適用すると、接続済みの端末は再ペアリングが必要になります。共有キーを再生成しますか？",
-                Title, System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (await ShowDialogAsync("共有キーを再生成しますか？",
+                "適用すると、接続済みの端末は再ペアリングが必要になります。",
+                "再生成", "キャンセル") == ContentDialogResult.Primary)
         {
             _sharedKey = AppConfig.GenerateSecret();
             UpdateKeyDisplay();
@@ -157,11 +157,11 @@ public partial class SettingsWindow : FluentWindow
         }
     }
 
-    private void ResetSettings_Click(object sender, RoutedEventArgs e)
+    private async void ResetSettings_Click(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show(this, "ポート番号を含むすべての設定を初期値に戻しますか？共有キーは変わりません。",
-                Title, System.Windows.MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (await ShowDialogAsync("設定を初期値に戻しますか？",
+                "ポート番号を含むすべての設定を初期値に戻します。共有キーは変わりません。",
+                "初期値に戻す", "キャンセル") != ContentDialogResult.Primary)
             return;
 
         // Only fills in the window, so Cancel still backs out. The shared key
@@ -246,6 +246,7 @@ public partial class SettingsWindow : FluentWindow
             return true;
 
         _saving = true;
+        string error;
         try
         {
             var next = ReadSettings();
@@ -258,14 +259,17 @@ public partial class SettingsWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            ShowNotice($"設定を保存できませんでした。\n{ex.Message}");
-            return false;
+            error = ex.Message;
         }
         finally
         {
             ((FrameworkElement)Content).IsEnabled = true;
             _saving = false;
         }
+
+        // Shown once the window is enabled again, since the dialog lives inside it.
+        await ShowDialogAsync("設定を保存できませんでした", error, null, "OK");
+        return false;
     }
 
     private async void Apply_Click(object sender, RoutedEventArgs e) => await SaveAsync();
@@ -294,7 +298,7 @@ public partial class SettingsWindow : FluentWindow
         if (e.Cancel || _allowClose)
             return;
 
-        if (_saving)
+        if (_saving || _dialogOpen)
         {
             e.Cancel = true;
             return;
@@ -303,22 +307,44 @@ public partial class SettingsWindow : FluentWindow
         if (!HasChanges)
             return;
 
-        var answer = System.Windows.MessageBox.Show(this, "変更を保存しますか？", Title,
-            System.Windows.MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
-        if (answer == MessageBoxResult.No)
-            return;
-
+        // The dialog can't block Closing, so cancel now and close again once answered.
         e.Cancel = true;
-        if (answer != MessageBoxResult.Yes)
-            return;
-
-        await Task.Yield();
-        if (await SaveAsync())
-        {
-            _allowClose = true;
-            Close();
-        }
+        var answer = await ShowDialogAsync("変更を保存しますか？", "保存しない場合、変更は失われます。",
+            "保存", "キャンセル", "保存しない", ContentDialogButton.Primary);
+        if (answer == ContentDialogResult.Secondary || answer == ContentDialogResult.Primary && await SaveAsync())
+            CloseWithoutSaving();
     }
 
-    private void ShowNotice(string message) => System.Windows.MessageBox.Show(this, message, Title);
+    private void ShowNotice(string message) => _ = ShowDialogAsync(Title, message, null, "OK");
+
+    /// <summary>
+    /// Shows a dialog inside the window, so it matches the window's theme.
+    /// Buttons whose text is null are hidden.
+    /// </summary>
+    private async Task<ContentDialogResult> ShowDialogAsync(string title, string message, string? primaryButton,
+        string closeButton, string? secondaryButton = null, ContentDialogButton defaultButton = ContentDialogButton.Close)
+    {
+        if (_dialogOpen)
+            return ContentDialogResult.None;
+
+        var dialog = new ContentDialog(DialogHost)
+        {
+            Title = title,
+            Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = primaryButton ?? "",
+            SecondaryButtonText = secondaryButton ?? "",
+            CloseButtonText = closeButton,
+            DefaultButton = defaultButton,
+        };
+
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
 }
