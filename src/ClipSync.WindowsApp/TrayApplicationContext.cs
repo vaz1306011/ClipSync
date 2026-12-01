@@ -76,16 +76,26 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _ = NotifyIfUpdateAvailableAsync();
     }
 
-    private static async Task NotifyIfUpdateAvailableAsync()
+    private async Task NotifyIfUpdateAvailableAsync()
     {
         if (await UpdateChecker.FindNewerReleaseAsync() is not { } release)
             return;
 
-        new ToastContentBuilder()
-            .AddArgument(UpdateArgument, release.Url)
-            .AddText($"ClipSync {release.Tag} が公開されています")
-            .AddText("クリックでダウンロードページを開く")
-            .Show();
+        try
+        {
+            new ToastContentBuilder()
+                .AddArgument(UpdateArgument, release.Url)
+                .AddText($"ClipSync {release.Tag} が公開されています")
+                .AddText("クリックでダウンロードページを開く")
+                .Show();
+        }
+        catch (Exception)
+        {
+            // Toasts unavailable (notifications off, registration failed): this
+            // runs unobserved, so say it with the tray balloon instead of losing it.
+            _uiContext.Post(_ => _trayIcon.ShowBalloonTip(10000, "ClipSync",
+                $"ClipSync {release.Tag} が公開されています。GitHub の Release から入手してください。", ToolTipIcon.Info), null);
+        }
     }
 
     private void OnTrayDoubleClick(object? sender, MouseEventArgs e)

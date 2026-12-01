@@ -458,8 +458,22 @@ internal sealed class ClipSyncServer
         foreach (var invalid in Path.GetInvalidFileNameChars())
             name = name.Replace(invalid, '_');
 
-        return name.Trim().TrimEnd('.') is { Length: > 0 } trimmed ? trimmed : string.Empty;
+        name = name.Trim().TrimEnd('.');
+
+        // CON, NUL, COM1 and the like (with any extension) are devices, not
+        // files, on Windows 10, so the written file would never exist.
+        if (ReservedDeviceNames.Contains(Path.GetFileNameWithoutExtension(name).TrimEnd()))
+            name = "_" + name;
+
+        return name;
     }
+
+    private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    };
 
     private static bool IsHtmlExtension(string extension) =>
         extension.Equals("html", StringComparison.OrdinalIgnoreCase)

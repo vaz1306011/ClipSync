@@ -91,6 +91,10 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
 
         if (payload is null)
         {
+            // Something the filters drop was copied, so the clipboard no longer
+            // holds what we wrote; a later copy of that same content is the
+            // user's own and has to sync.
+            _lastWritten = null;
             return;
         }
 
