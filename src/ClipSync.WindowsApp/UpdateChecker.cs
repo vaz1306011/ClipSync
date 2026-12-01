@@ -1,0 +1,48 @@
+using System.Reflection;
+using System.Text.Json;
+
+namespace ClipSync.WindowsApp;
+
+/// <summary>
+/// Looks up the latest GitHub release and reports it when it is newer than
+/// this build. The release workflow stamps the tag into the version
+/// (-p:Version), so local builds keep the default 1.0.0 and are skipped.
+/// </summary>
+internal static class UpdateChecker
+{
+    private const string LatestReleaseApi = "https://api.github.com/repos/vaz1306011/ClipSync/releases/latest";
+    private static readonly Version UnstampedVersion = new(1, 0, 0, 0);
+
+    public static async Task<(string Tag, string Url)?> FindNewerReleaseAsync()
+    {
+        var current = Assembly.GetExecutingAssembly().GetName().Version;
+        if (current is null || current == UnstampedVersion)
+            return null;
+
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            // GitHub's API rejects requests without a User-Agent.
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("ClipSync-UpdateCheck");
+            http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+
+            using var doc = JsonDocument.Parse(await http.GetStringAsync(LatestReleaseApi));
+            var root = doc.RootElement;
+            var tag = root.GetProperty("tag_name").GetString();
+            var url = root.GetProperty("html_url").GetString();
+
+            if (tag is null || url is null || !Version.TryParse(tag.TrimStart('v', 'V'), out var latest))
+                return null;
+
+            // Compare as major.minor.patch: tags have three parts, the assembly four.
+            var installed = new Version(current.Major, current.Minor, Math.Max(current.Build, 0));
+            return latest > installed ? (tag, url) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
+                                   or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            // Offline, rate-limited, or no release yet: try again next start.
+            return null;
+        }
+    }
+}
