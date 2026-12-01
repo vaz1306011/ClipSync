@@ -1,4 +1,5 @@
-"""Static checks for docs/ClipSync.shortcut against the Windows server.
+"""Static checks for docs/ClipSync.shortcut against the Windows server
+(and for the README's share link and its QR code).
 
 The shortcut can't run outside an iPhone, but many of its bugs are visible in
 the file itself: a variable wired to an action that runs later, a GET that
@@ -146,6 +147,17 @@ def main():
     for i, a in enumerate(actions):
         if ident(a) == 'text.combine' and separator not in str(params(a).get('WFTextCustomSeparator', '')):
             fail(i, f'messages are joined without {separator}')
+
+    # 6. The README's share link and its QR code (a QuickChart URL) point to the same shortcut.
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    link_ids = re.findall(r'https://www\.icloud\.com/shortcuts/([0-9a-f]{32})', readme)
+    qr_ids = re.findall(r'quickchart\.io/qr\?text=https%3A%2F%2Fwww\.icloud\.com%2Fshortcuts%2F([0-9a-f]{32})', readme)
+    if not link_ids:
+        fail(None, 'README.md has no iCloud share link')
+    elif not qr_ids:
+        fail(None, 'README.md has no QR code for the share link')
+    elif set(qr_ids) != {link_ids[0]}:
+        fail(None, f'README.md: the QR code opens {", ".join(sorted(set(qr_ids)))}, the link is {link_ids[0]}')
 
     if problems:
         print(f'{SHORTCUT.name}: {len(problems)} problem(s)')
