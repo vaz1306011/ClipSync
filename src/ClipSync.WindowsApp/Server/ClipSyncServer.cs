@@ -80,7 +80,7 @@ internal sealed class ClipSyncServer
         {
             lock (_socketsLock)
             {
-                if (_sockets.Any(s => s.State == WebSocketState.Open))
+                if (_phoneSockets.Any(s => s.State == WebSocketState.Open))
                     return true;
             }
 
@@ -132,6 +132,8 @@ internal sealed class ClipSyncServer
     private readonly ClipboardStore _store;
     private readonly DeviceStore _devices;
     private readonly List<WebSocket> _sockets = new();
+    // The sockets not from this PC, which alone show that the phone is connected.
+    private readonly HashSet<WebSocket> _phoneSockets = new();
     private readonly object _socketsLock = new();
     private readonly OtpInbox _otpInbox = new();
     private WebApplication? _app;
@@ -371,6 +373,8 @@ internal sealed class ClipSyncServer
                     return;
                 }
                 _sockets.Add(socket);
+                if (context.Connection.RemoteIpAddress is { } address && !IPAddress.IsLoopback(address))
+                    _phoneSockets.Add(socket);
             }
 
             await HoldOpenUntilClosedAsync(socket);
@@ -472,6 +476,7 @@ internal sealed class ClipSyncServer
             lock (_socketsLock)
             {
                 _sockets.Remove(socket);
+                _phoneSockets.Remove(socket);
             }
         }
     }
