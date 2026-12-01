@@ -24,7 +24,15 @@ internal static class HeicConverter
 
             input.Seek(0);
             var decoder = await BitmapDecoder.CreateAsync(input);
-            using var bitmap = await decoder.GetSoftwareBitmapAsync();
+            // iPhone photos are stored sideways with the rotation in EXIF; PNG
+            // viewers don't apply it, so turn the pixels upright here. Decoding
+            // takes only the primary image, not the HEIC's thumbnails or depth map.
+            using var bitmap = await decoder.GetSoftwareBitmapAsync(
+                BitmapPixelFormat.Bgra8,
+                BitmapAlphaMode.Premultiplied,
+                new BitmapTransform(),
+                ExifOrientationMode.RespectExifOrientation,
+                ColorManagementMode.ColorManageToSRgb);
 
             using var output = new InMemoryRandomAccessStream();
             var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, output);
