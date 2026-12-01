@@ -180,7 +180,9 @@ internal sealed class ClipSyncServer
             }
             else if (contentType == "file")
             {
-                var providedName = context.Request.Headers[FileNameHeader].ToString();
+                var providedName = DecodeFileName(context.Request.Headers[FileNameHeader].ToString());
+                if (extension.Length == 0)
+                    extension = Path.GetExtension(providedName).TrimStart('.');
 
                 // iOS copies photos as HEIC, which most Windows apps can't paste.
                 if (extension.Equals("heic", StringComparison.OrdinalIgnoreCase)
@@ -356,6 +358,31 @@ internal sealed class ClipSyncServer
             await app.DisposeAsync();
             throw;
         }
+    }
+
+    // Header values are ASCII only, so clients percent-encode the name (the
+    // shortcut's "URL Encode" action); a plain ASCII name passes through. Only
+    // the last path segment is kept, since the name becomes a temp file path.
+    private static string DecodeFileName(string header)
+    {
+        if (header.Length == 0)
+            return string.Empty;
+
+        string name;
+        try
+        {
+            name = Uri.UnescapeDataString(header);
+        }
+        catch (UriFormatException)
+        {
+            name = header;
+        }
+
+        name = name.Split('/', '\\')[^1];
+        foreach (var invalid in Path.GetInvalidFileNameChars())
+            name = name.Replace(invalid, '_');
+
+        return name.Trim().TrimEnd('.') is { Length: > 0 } trimmed ? trimmed : string.Empty;
     }
 
     private static bool IsHtmlExtension(string extension) =>
