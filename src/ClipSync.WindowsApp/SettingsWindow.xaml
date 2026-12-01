@@ -442,5 +442,8 @@
                 <ui:Button MinWidth="96" Content="OK" Click="Ok_Click" />
             </StackPanel>
         </Border>
+
+        <!-- Confirmations show here, so they follow the window's theme instead of the system's. -->
+        <ui:ContentDialogHost x:Name="DialogHost" Grid.RowSpan="3" IsDisableSiblingsEnabled="True" />
     </Grid>
 </ui:FluentWindow>
