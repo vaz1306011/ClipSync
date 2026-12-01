@@ -230,7 +230,17 @@ internal sealed class ClipSyncServer
             RemoteClipboardReceived?.Invoke(this, payload);
             await BroadcastMetaAsync(payload);
 
-            context.Response.StatusCode = StatusCodes.Status204NoContent;
+            // The uploader records this updatedAt as already seen, so it doesn't
+            // download its own upload back on the next poll. Counting it as
+            // reported keeps /clipboard/meta from going back to an older value
+            // if nothing becomes visible afterwards (see VisibleMeta).
+            lock (_reportedLock)
+            {
+                if (payload.UpdatedAt > _reportedUpdatedAt)
+                    _reportedUpdatedAt = payload.UpdatedAt;
+            }
+
+            await context.Response.WriteAsJsonAsync(ToMetaDto(payload));
         });
 
         // Takes one or more whole message bodies (see OtpInbox). Only extracted
