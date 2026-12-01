@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using System.Net.WebSockets;
 using System.Text;
@@ -58,7 +59,66 @@ internal sealed class ClipSyncServer
         var previous = _config;
         _config = config;
         if (previous.SharedSecret != config.SharedSecret)
+        {
+            _lastContact = null;
             DisconnectClients();
+        }
+    }
+
+    // The shortcut polls every second or so while it runs, so a phone that has
+    // been quiet for this long has stopped or is out of reach.
+    private static readonly TimeSpan ContactTimeout = TimeSpan.FromSeconds(5);
+
+    private volatile ClientContact? _lastContact;
+
+    /// <summary>The last authorized request from another device, if any.</summary>
+    public ClientContact? LastContact => _lastContact;
+
+    /// <summary>Whether a device is syncing now: it holds a socket open or called recently.</summary>
+    public bool IsClientConnected
+    {
+        get
+        {
+            lock (_socketsLock)
+            {
+                if (_phoneSockets.Any(s => s.State == WebSocketState.Open))
+                    return true;
+            }
+
+            return _lastContact is { } contact && DateTimeOffset.Now - contact.At < ContactTimeout;
+        }
+    }
+
+    private void RecordContact(HttpContext context)
+    {
+        // Requests from this PC itself say nothing about the phone.
+        if (context.Connection.RemoteIpAddress is not { } address || IsFromThisPc(address))
+            return;
+
+        _lastContact = new ClientContact(
+            DateTimeOffset.Now, address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
+    }
+
+    // Loopback, or one of this PC's own addresses (a local client may use the
+    // LAN URL from the pairing QR code).
+    private static bool IsFromThisPc(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6)
+            address = address.MapToIPv4();
+
+        if (IPAddress.IsLoopback(address))
+            return true;
+
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .SelectMany(nic => nic.GetIPProperties().UnicastAddresses)
+                .Any(unicast => unicast.Address.Equals(address));
+        }
+        catch (NetworkInformationException)
+        {
+            return false;
+        }
     }
 
     private void DisconnectClients()
@@ -95,6 +155,8 @@ internal sealed class ClipSyncServer
     private readonly ClipboardStore _store;
     private readonly DeviceStore _devices;
     private readonly List<WebSocket> _sockets = new();
+    // The sockets not from this PC, which alone show that the phone is connected.
+    private readonly HashSet<WebSocket> _phoneSockets = new();
     private readonly object _socketsLock = new();
     private readonly OtpInbox _otpInbox = new();
     private WebApplication? _app;
@@ -129,7 +191,11 @@ internal sealed class ClipSyncServer
                 return;
             }
 
+            RecordContact(context);
             await next();
+            // Again, so that a long transfer doesn't count as silence.
+            if (IsAuthorized(context))
+                RecordContact(context);
         });
 
         app.MapPost("/clipboard", async context =>
@@ -342,6 +408,8 @@ internal sealed class ClipSyncServer
                     return;
                 }
                 _sockets.Add(socket);
+                if (context.Connection.RemoteIpAddress is { } address && !IsFromThisPc(address))
+                    _phoneSockets.Add(socket);
             }
 
             await HoldOpenUntilClosedAsync(socket);
@@ -468,6 +536,7 @@ internal sealed class ClipSyncServer
             lock (_socketsLock)
             {
                 _sockets.Remove(socket);
+                _phoneSockets.Remove(socket);
             }
         }
     }
@@ -511,5 +580,7 @@ internal sealed class ClipSyncServer
 
     private sealed record DeviceRegistration(string DeviceToken);
 }
+
+internal sealed record ClientContact(DateTimeOffset At, IPAddress Address);
 
 internal sealed record ClipboardMetaDto(string Type, string? FileName, string? MimeType, DateTimeOffset UpdatedAt);

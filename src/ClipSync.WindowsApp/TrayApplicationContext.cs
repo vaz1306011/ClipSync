@@ -20,6 +20,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly SemaphoreSlim _settingsLock = new(1);
     private Task _serverStart;
     private SettingsWindow? _settingsWindow;
+    private QrCodeWindow? _qrCodeWindow;
     private bool _exitRequested;
     private ClipboardStore _store;
     private PushNotificationService _pushService;
@@ -68,16 +69,39 @@ internal sealed class TrayApplicationContext : ApplicationContext
         menu.Items.Add(new ToolStripMenuItem("終了", null, (_, _) => ExitApplication()));
 
         _trayIcon.ContextMenuStrip = menu;
+        _trayIcon.MouseDoubleClick += OnTrayDoubleClick;
+    }
+
+    private void OnTrayDoubleClick(object? sender, MouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left)
+            return;
+
+        if (_config.TrayDoubleClickAction == 1)
+            ShowPairingQrCode();
+        else
+            ShowSettings();
     }
 
     private void ShowSettings()
     {
         if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
             return;
+        }
+
+        // A settings dialog opened over the QR window would disable it, and its
+        // own QR button would then only find that disabled window.
+        if (_qrCodeWindow is not null)
+        {
+            _qrCodeWindow.Activate();
+            return;
+        }
 
         try
         {
-            _settingsWindow = new SettingsWindow(_config, ApplySettingsAsync, ShowPairingQrCode);
+            _settingsWindow = new SettingsWindow(_config, ApplySettingsAsync, ShowPairingQrCode, GetConnectionStatus);
             _settingsWindow.ShowDialog();
         }
         finally
@@ -88,6 +112,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (_exitRequested)
             ExitApplication();
     }
+
+    // Reads the fields on every call: applying settings may replace the server.
+    private ConnectionStatus GetConnectionStatus() =>
+        new(_serverStart.IsFaulted, _server.IsClientConnected, _server.LastContact);
 
     /// <summary>
     /// Builds the store/push/server trio for a given config. Used both at
@@ -113,7 +141,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private async Task ReloadConfigAsync()
     {
-        if (_settingsWindow is not null)
+        // The open QR code would keep showing the old port and key.
+        if (_settingsWindow is not null || _qrCodeWindow is not null)
             return;
 
         try
@@ -337,6 +366,12 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private void ShowPairingQrCode()
     {
+        if (_qrCodeWindow is not null)
+        {
+            _qrCodeWindow.Activate();
+            return;
+        }
+
         var host = LocalNetworkInfo.GetLocalIPv4();
 
         if (host is null)
@@ -350,18 +385,37 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var payload = PairingQrCode.BuildPayload(serverUrl, _config.SharedSecret);
         using var qrImage = PairingQrCode.GenerateImage(payload);
 
-        using var form = new QrCodeForm(qrImage, payload);
-        form.ShowDialog();
+        var window = new QrCodeWindow(qrImage, _settingsWindow?.SelectedTheme ?? WindowTheme.Read(_config));
+        if (_settingsWindow is { IsVisible: true })
+        {
+            window.Owner = _settingsWindow;
+            window.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner;
+        }
+
+        try
+        {
+            _qrCodeWindow = window;
+            window.ShowDialog();
+        }
+        finally
+        {
+            _qrCodeWindow = null;
+        }
+
+        // With settings still open, ShowSettings exits once its own loop ends.
+        if (_exitRequested && _settingsWindow is null)
+            ExitApplication();
     }
 
     private void ExitApplication()
     {
-        // The settings window runs its own modal loop: close it first, and
-        // ShowSettings comes back here once that loop has ended.
-        if (_settingsWindow is not null)
+        // The WPF windows run their own modal loops: close them first, and
+        // whoever opened them comes back here once the loop has ended.
+        if (_settingsWindow is not null || _qrCodeWindow is not null)
         {
             _exitRequested = true;
-            _settingsWindow.CloseWithoutSaving();
+            _qrCodeWindow?.Close();
+            _settingsWindow?.CloseWithoutSaving();
             return;
         }
 
