@@ -1,0 +1,160 @@
+"""Static checks for docs/ClipSync.shortcut against the Windows server.
+
+The shortcut can't run outside an iPhone, but many of its bugs are visible in
+the file itself: a variable wired to an action that runs later, a GET that
+still carries a request body, a header or path the server doesn't know.
+
+Usage: python scripts/check_shortcut.py [shortcut] [server .cs dir]
+Exits 1 and lists the problems when any check fails.
+"""
+import plistlib
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SHORTCUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'docs' / 'ClipSync.shortcut'
+SERVER = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'src' / 'ClipSync.WindowsApp' / 'Server'
+
+PREFIX = 'is.workflow.actions.'
+problems = []
+
+
+def fail(index, message):
+    problems.append(f'#{index + 1}: {message}' if index is not None else message)
+
+
+def ident(action):
+    return action['WFWorkflowActionIdentifier'].removeprefix(PREFIX)
+
+
+def params(action):
+    return action.get('WFWorkflowActionParameters', {})
+
+
+def output_refs(value):
+    """Every ActionOutput UUID referenced anywhere inside a parameter value."""
+    if isinstance(value, dict):
+        if value.get('Type') == 'ActionOutput' and 'OutputUUID' in value:
+            yield value['OutputUUID']
+        for v in value.values():
+            yield from output_refs(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from output_refs(v)
+
+
+def text_of(token):
+    """The literal text of a WFTextTokenString, with variables as {name}."""
+    if not isinstance(token, dict):
+        return token if isinstance(token, str) else ''
+    value = token.get('Value', token)
+    if isinstance(value, str):
+        return value
+    text = value.get('string', '')
+    for rng, attachment in sorted(value.get('attachmentsByRange', {}).items(),
+                                  key=lambda kv: -int(kv[0].strip('{}').split(',')[0])):
+        pos = int(rng.strip('{}').split(',')[0])
+        name = attachment.get('VariableName') or attachment.get('OutputName') or attachment.get('Type')
+        text = text[:pos] + '{' + str(name) + '}' + text[pos + 1:]
+    return text
+
+
+def headers(action):
+    items = params(action).get('WFHTTPHeaders', {}).get('Value', {}).get('WFDictionaryFieldValueItems', [])
+    return {text_of(i['WFKey']): text_of(i['WFValue']) for i in items}
+
+
+def server_source():
+    return '\n'.join(p.read_text(encoding='utf-8') for p in sorted(SERVER.glob('*.cs')))
+
+
+def main():
+    workflow = plistlib.loads(SHORTCUT.read_bytes())
+    actions = workflow['WFWorkflowActions']
+    source = server_source()
+
+    # 1. if / repeat / menu blocks open and close in order.
+    stack = []
+    for i, a in enumerate(actions):
+        p = params(a)
+        mode = p.get('WFControlFlowMode')
+        if mode is None:
+            continue
+        group = p.get('GroupingIdentifier')
+        if mode == 0:
+            stack.append((group, i))
+        elif not stack or stack[-1][0] != group:
+            fail(i, f'{ident(a)} closes or continues a block that is not the innermost open one')
+        elif mode == 2:
+            stack.pop()
+    for group, i in stack:
+        fail(i, f'{ident(actions[i])} is never closed')
+
+    # 2. Variables come from actions that exist and have already run.
+    position = {params(a)['UUID']: i for i, a in enumerate(actions) if 'UUID' in params(a)}
+    for i, a in enumerate(actions):
+        for uuid in output_refs(params(a)):
+            if uuid not in position:
+                fail(i, f'{ident(a)} uses the output of an action that does not exist')
+            elif position[uuid] >= i:
+                fail(i, f'{ident(a)} uses the output of #{position[uuid] + 1} '
+                        f'({ident(actions[position[uuid]])}), which runs later')
+
+    # 3. Requests to the Windows server.
+    routes = set(re.findall(r'Map(?:Get|Post)\("([^"]+)"', source))
+    known_headers = set(re.findall(r'const string \w+Header = "([^"]+)"', source))
+    auth = re.search(r'const string AuthHeader = "([^"]+)"', source).group(1)
+    for i, a in enumerate(actions):
+        if ident(a) != 'downloadurl':
+            continue
+        p = params(a)
+        url = text_of(p.get('WFURL'))
+        method = p.get('WFHTTPMethod', 'GET')
+        if method == 'GET' and ('WFRequestVariable' in p or 'WFHTTPBodyType' in p):
+            # iOS counts the body as sharing it, every time: a photo on the
+            # clipboard got the shortcut stopped after ~20 polls.
+            fail(i, f'GET {url} carries a request body')
+        if not url.startswith('{url}'):
+            continue
+        path = url.removeprefix('{url}')
+        if path not in routes:
+            fail(i, f'{method} {path}: the server has no such route ({", ".join(sorted(routes))})')
+        sent = headers(a)
+        if sent.get(auth) != '{key}':
+            fail(i, f'{method} {path} does not send {auth}: {{key}}')
+        for name in sent:
+            if name.startswith('X-') and name not in known_headers:
+                fail(i, f'{method} {path} sends {name}, which the server never reads')
+
+    # 4. Versions that must move together.
+    minimum = int(re.search(r'MinShortcutVersion = (\d+);', source).group(1))
+    version_var = [i for i, a in enumerate(actions)
+                   if ident(a) == 'setvariable' and params(a).get('WFVariableName') == 'shortcutVersion']
+    if not version_var:
+        fail(None, 'shortcutVersion is never set')
+    else:
+        number = actions[version_var[0] - 1]
+        if ident(number) != 'number':
+            fail(version_var[0], 'shortcutVersion is not set from a number action')
+        elif int(params(number).get('WFNumberActionNumber')) < minimum:
+            fail(version_var[0] - 1, f'shortcutVersion {params(number).get("WFNumberActionNumber")} '
+                                     f'is below the server\'s MinShortcutVersion {minimum}')
+
+    # 5. The OTP separator matches OtpInbox.Separator.
+    separator = re.search(r'Separator = "([^"]+)"', source).group(1)
+    for i, a in enumerate(actions):
+        if ident(a) == 'text.combine' and separator not in str(params(a).get('WFTextCustomSeparator', '')):
+            fail(i, f'messages are joined without {separator}')
+
+    if problems:
+        print(f'{SHORTCUT.name}: {len(problems)} problem(s)')
+        for problem in problems:
+            print('  ' + problem)
+        return 1
+    print(f'{SHORTCUT.name}: {len(actions)} actions, all checks passed')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
