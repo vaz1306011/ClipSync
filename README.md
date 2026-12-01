@@ -162,7 +162,13 @@ python3 scripts/check_shortcut.py
 変更を公開する手順：
 
 1. iPhone のショートカットアプリで編集し、共有メニューから新しい iCloud リンクをコピーする
-2. この README の「iPhone」にあるリンクを差し替える（QR コード `docs/shortcut-qr.png` は、`main` に push すると GitHub Actions が更新する）
+2. この README の「iPhone」にあるリンクを差し替え、QR コードも同じ Pull Request で更新する（`main` は直接 push できないため。GitHub Actions は QR コードがリンクと一致するかだけを検査する）
+
+```bash
+pip install "qrcode[pil]"
+python3 scripts/update_shortcut_qr.py
+```
+
 3. `https://www.icloud.com/shortcuts/api/records/<リンクの ID>` を開き、`fields.shortcut.value.downloadURL` の URL（`${f}` は任意のファイル名に置き換える）からダウンロードして `docs/ClipSync.shortcut` を上書きする
 4. 内容を解析して、[docs/shortcut.md](docs/shortcut.md) を更新する
 

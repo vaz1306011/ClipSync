@@ -1,17 +1,24 @@
-name: Update shortcut QR code
+name: Check shortcut QR code
 
+# main is protected (pull requests and required checks only), so the QR code is
+# regenerated in the same pull request as the README link; this only checks it.
 on:
   push:
     branches: [main]
     paths:
       - README.md
+      - docs/shortcut-qr.png
+  pull_request:
+    paths:
+      - README.md
+      - docs/shortcut-qr.png
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  update-qr:
+  check-qr:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,16 +29,5 @@ jobs:
 
       - run: pip install "qrcode[pil]"
 
-      - run: python scripts/update_shortcut_qr.py
-
-      - name: Commit updated QR code
-        run: |
-          if git diff --quiet -- docs/shortcut-qr.png; then
-            echo "QR code unchanged"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/shortcut-qr.png
-          git commit -m "ショートカットのQRコードを更新"
-          git push
+      - name: QR code matches the README link
+        run: python scripts/update_shortcut_qr.py --check
