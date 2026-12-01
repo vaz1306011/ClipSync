@@ -9,6 +9,9 @@
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <IsPackable>false</IsPackable>
+    <!-- vstest reads this file for probing paths and crashes (NullReferenceException
+         in GetTestHostPath) when it holds only the hot reload settings. -->
+    <GenerateRuntimeConfigDevFile>false</GenerateRuntimeConfigDevFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,5 +30,10 @@
   <ItemGroup>
     <ProjectReference Include="../../src/ClipSync.WindowsApp/ClipSync.WindowsApp.csproj" />
   </ItemGroup>
+
+  <!-- Also drop one left over from an earlier build or written anyway. -->
+  <Target Name="RemoveRuntimeConfigDevFile" AfterTargets="Build">
+    <Delete Files="$(OutDir)$(AssemblyName).runtimeconfig.dev.json" />
+  </Target>
 
 </Project>
