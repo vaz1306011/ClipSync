@@ -61,8 +61,11 @@ internal static class TextInputLocator
             info = default;
         }
 
+        // Clicking a web page's text leaves Chromium's MSAA caret on the page
+        // itself, where nothing can be typed; trust that caret only when the
+        // focus isn't the read-only page.
         var anchor = FindSystemCaret(info)
-            ?? FindAccessibleCaret(info.Focus != IntPtr.Zero ? info.Focus : window)
+            ?? (IsFocusOnReadOnlyPage() ? null : FindAccessibleCaret(info.Focus != IntPtr.Zero ? info.Focus : window))
             ?? FindFocusedField();
 
         return anchor is { } found ? new TextInputTarget(window, found) : null;
@@ -129,6 +132,22 @@ internal static class TextInputLocator
         catch (Exception)
         {
             return null;
+        }
+    }
+
+    private static bool IsFocusOnReadOnlyPage()
+    {
+        try
+        {
+            var element = AutomationElement.FocusedElement;
+
+            return element is not null
+                && element.Current.ControlType == ControlType.Document
+                && !IsEditable(element);
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 
