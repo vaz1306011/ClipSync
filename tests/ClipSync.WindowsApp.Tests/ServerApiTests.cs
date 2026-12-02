@@ -11,7 +11,7 @@ namespace ClipSync.WindowsApp.Tests;
 public sealed class ServerApiTests : IAsyncLifetime
 {
     private const string Key = "test-key";
-    private readonly AppConfig _config = new() { Port = FreePort(), SharedSecret = Key };
+    private readonly AppConfig _config = new() { SharedSecret = Key };
     private readonly ClipboardStore _store = new();
     private ClipSyncServer _server = null!;
     private HttpClient _http = null!;
@@ -19,9 +19,32 @@ public sealed class ServerApiTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _server = new ClipSyncServer(_config, _store, new DeviceStore()) { ListenHost = "127.0.0.1" };
-        _server.RemoteClipboardReceived += (_, payload) => _received.Add(payload);
-        await _server.StartAsync();
+        // The free port can be taken by someone else before the server binds it,
+        // so try a few ports instead of failing the whole class.
+        for (var attempt = 1; ; attempt++)
+        {
+            _config.Port = FreePort();
+            var server = new ClipSyncServer(_config, _store, new DeviceStore()) { ListenHost = "127.0.0.1" };
+            server.RemoteClipboardReceived += (_, payload) => _received.Add(payload);
+            try
+            {
+                await server.StartAsync();
+                _server = server;
+                break;
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                try
+                {
+                    await server.StopAsync();
+                }
+                catch (Exception)
+                {
+                    // It never started; nothing to stop.
+                }
+            }
+        }
+
         _http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{_config.Port}") };
     }
 
