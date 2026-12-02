@@ -262,11 +262,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             if (config.StartOnSignIn)
             {
-                var executable = Environment.ProcessPath ?? throw new InvalidOperationException("実行ファイルが見つかりません。");
-                var command = $"\"{executable}\"";
-                if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-                    command += $" \"{Assembly.GetExecutingAssembly().Location}\"";
-                run.SetValue("ClipSync", command);
+                run.SetValue("ClipSync", BuildStartupCommand());
             }
             else if (previous is not null)
             {
@@ -283,6 +279,22 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 run.SetValue("ClipSync", previous);
             throw;
         }
+    }
+
+    // The command Windows runs at sign-in: this executable, or "dotnet <app>.dll"
+    // when started that way. The dll path comes from the app directory, since
+    // Assembly.Location is empty in a single-file build.
+    private static string BuildStartupCommand()
+    {
+        var executable = Environment.ProcessPath ?? throw new InvalidOperationException("実行ファイルが見つかりません。");
+        var command = $"\"{executable}\"";
+        if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+        {
+            var dll = Path.Combine(AppContext.BaseDirectory, $"{Assembly.GetExecutingAssembly().GetName().Name}.dll");
+            command += $" \"{dll}\"";
+        }
+
+        return command;
     }
 
     private string GetDisplayAddressLabel()
