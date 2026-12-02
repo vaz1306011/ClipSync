@@ -34,7 +34,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private OtpPopupForm? _otpPopup;
 
-    public TrayApplicationContext()
+    public TrayApplicationContext(Icon trayIcon)
     {
         // Clipboard access must happen on this STA UI thread; the server's handlers
         // run on ASP.NET Core's thread pool, so remote updates get marshalled back here.
@@ -49,7 +49,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _trayIcon = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = trayIcon,
             Visible = true,
             Text = $"ClipSync (port {_config.Port})"
         };
