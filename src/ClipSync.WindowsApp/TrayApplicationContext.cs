@@ -74,6 +74,31 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _trayIcon.MouseDoubleClick += OnTrayDoubleClick;
 
         _ = NotifyIfUpdateAvailableAsync();
+        RefreshStartupEntry(_config);
+    }
+
+    // Sign-in runs whatever path was saved with the setting, so a new version
+    // placed elsewhere (or renamed on download) would leave the old one starting.
+    // A released build points the entry at itself on every start; local builds
+    // (unstamped 1.0.0) leave it alone so trying one out doesn't move sign-in to it.
+    private static void RefreshStartupEntry(AppConfig config)
+    {
+        if (!config.StartOnSignIn || Assembly.GetExecutingAssembly().GetName().Version == UpdateChecker.UnstampedVersion)
+            return;
+
+        try
+        {
+            using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+            var command = BuildStartupCommand();
+            if (!string.Equals(run.GetValue("ClipSync") as string, command, StringComparison.OrdinalIgnoreCase))
+                run.SetValue("ClipSync", command);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException
+                                   or System.Security.SecurityException or InvalidOperationException)
+        {
+            // Not being able to fix the entry must not stop the app; the setting
+            // can still be saved again from the settings window.
+        }
     }
 
     private async Task NotifyIfUpdateAvailableAsync()

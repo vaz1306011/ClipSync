@@ -11,7 +11,8 @@ namespace ClipSync.WindowsApp;
 internal static class UpdateChecker
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/vaz1306011/ClipSync/releases/latest";
-    private static readonly Version UnstampedVersion = new(1, 0, 0, 0);
+    /// <summary>The version of a build made without -p:Version (a local build).</summary>
+    internal static readonly Version UnstampedVersion = new(1, 0, 0, 0);
 
     public static async Task<(string Tag, string Url)?> FindNewerReleaseAsync()
     {
