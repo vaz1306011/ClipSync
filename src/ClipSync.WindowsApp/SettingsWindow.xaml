@@ -12,7 +12,8 @@
     ResizeMode="CanResize"
     Background="{DynamicResource SettingsBackgroundBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    ExtendsContentIntoTitleBar="True">
+    ExtendsContentIntoTitleBar="True"
+    Icon="Assets/ClipSync.ico">
     <ui:FluentWindow.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -63,7 +64,11 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <ui:TitleBar Title="ClipSync の設定" ShowMinimize="True" ShowMaximize="True" ShowClose="True" />
+            <ui:TitleBar Title="ClipSync の設定" ShowMinimize="True" ShowMaximize="True" ShowClose="True">
+                <ui:TitleBar.Icon>
+                    <ui:ImageIcon Source="Assets/ClipSync.ico" />
+                </ui:TitleBar.Icon>
+            </ui:TitleBar>
             <TextBlock Margin="28,8,28,18" Opacity="0.72" Text="ClipSync の動作と接続を設定します。" />
         </StackPanel>
 

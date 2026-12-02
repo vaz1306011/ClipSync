@@ -10,7 +10,8 @@
     ResizeMode="NoResize"
     Background="{DynamicResource SettingsBackgroundBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    ExtendsContentIntoTitleBar="True">
+    ExtendsContentIntoTitleBar="True"
+    Icon="Assets/ClipSync.ico">
     <ui:FluentWindow.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -20,7 +21,11 @@
         </ResourceDictionary>
     </ui:FluentWindow.Resources>
     <StackPanel Background="{DynamicResource SettingsBackgroundBrush}">
-        <ui:TitleBar Title="ペアリング QR コード" ShowMinimize="False" ShowMaximize="False" ShowClose="True" />
+        <ui:TitleBar Title="ペアリング QR コード" ShowMinimize="False" ShowMaximize="False" ShowClose="True">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="Assets/ClipSync.ico" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <Border Margin="24,8,24,18" Padding="18" CornerRadius="10" BorderThickness="1"
                 Background="{DynamicResource SettingsCardBrush}"
