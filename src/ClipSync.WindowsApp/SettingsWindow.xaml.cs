@@ -24,6 +24,7 @@ public partial class SettingsWindow : FluentWindow
     private bool _saving;
     private bool _allowClose;
     private bool _dialogOpen;
+    private Task _dialogClosed = Task.CompletedTask;
 
     internal SettingsWindow(AppConfig config, Func<AppConfig, Task> applySettings, Action showPairingQrCode,
         Func<ConnectionStatus> getConnectionStatus)
@@ -315,7 +316,17 @@ public partial class SettingsWindow : FluentWindow
             CloseWithoutSaving();
     }
 
-    private void ShowNotice(string message) => _ = ShowDialogAsync(Title, message, null, "OK");
+    // Waits its turn instead of being dropped when another dialog is still open.
+    private async void ShowNotice(string message)
+    {
+        while (_dialogOpen)
+        {
+            // Only waiting for it to close: its own result or failure is not ours.
+            await _dialogClosed.ContinueWith(_ => { }, TaskScheduler.Default);
+        }
+
+        await ShowDialogAsync(Title, message, null, "OK");
+    }
 
     /// <summary>
     /// Shows a dialog inside the window, so it matches the window's theme.
@@ -340,7 +351,9 @@ public partial class SettingsWindow : FluentWindow
         _dialogOpen = true;
         try
         {
-            return await dialog.ShowAsync();
+            var shown = dialog.ShowAsync();
+            _dialogClosed = shown;
+            return await shown;
         }
         finally
         {
