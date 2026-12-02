@@ -12,6 +12,7 @@ import plistlib
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 SHORTCUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'docs' / 'ClipSync.shortcut'
@@ -151,7 +152,10 @@ def main():
     # 6. The README's share link and its QR code (a QuickChart URL) point to the same shortcut.
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')
     link_ids = re.findall(r'https://www\.icloud\.com/shortcuts/([0-9a-f]{32})', readme)
-    qr_ids = re.findall(r'quickchart\.io/qr\?text=https%3A%2F%2Fwww\.icloud\.com%2Fshortcuts%2F([0-9a-f]{32})', readme)
+    # Decode the QR code's text parameter, so any valid encoding (or none) is accepted.
+    qr_texts = [unquote(t) for t in re.findall(r'quickchart\.io/qr\?text=([^&"\s)]+)', readme)]
+    qr_ids = [m.group(1) for t in qr_texts
+              if (m := re.fullmatch(r'https://www\.icloud\.com/shortcuts/([0-9a-f]{32})', t))]
     if not link_ids:
         fail(None, 'README.md has no iCloud share link')
     elif not qr_ids:
