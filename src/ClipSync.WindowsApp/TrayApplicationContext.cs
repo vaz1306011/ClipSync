@@ -74,6 +74,41 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _trayIcon.MouseDoubleClick += OnTrayDoubleClick;
 
         _ = NotifyIfUpdateAvailableAsync();
+        RefreshStartupEntry(_config);
+    }
+
+    // Sign-in runs whatever path was saved with the setting, so a new version
+    // placed elsewhere (or renamed on download) would leave the old one starting.
+    // A released build takes the entry over when the registered copy is gone or
+    // older than itself; an older copy started to check something leaves it alone,
+    // and so do local builds (unstamped 1.0.0).
+    private static void RefreshStartupEntry(AppConfig config)
+    {
+        var current = Assembly.GetExecutingAssembly().GetName().Version;
+        if (!config.StartOnSignIn || current is null || current == UpdateChecker.UnstampedVersion)
+            return;
+
+        try
+        {
+            using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+            var command = BuildStartupCommand();
+            var registered = run.GetValue("ClipSync") as string;
+            if (string.Equals(registered, command, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (registered is not null && RegisteredAppPath(registered) is { } path && File.Exists(path)
+                && FileVersionInfo.GetVersionInfo(path).FileVersion is { } text
+                && Version.TryParse(text, out var registeredVersion) && registeredVersion >= current)
+                return;
+
+            run.SetValue("ClipSync", command);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException
+                                   or System.Security.SecurityException or InvalidOperationException)
+        {
+            // Not being able to fix the entry must not stop the app; the setting
+            // can still be saved again from the settings window.
+        }
     }
 
     private async Task NotifyIfUpdateAvailableAsync()
@@ -262,11 +297,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             if (config.StartOnSignIn)
             {
-                var executable = Environment.ProcessPath ?? throw new InvalidOperationException("実行ファイルが見つかりません。");
-                var command = $"\"{executable}\"";
-                if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-                    command += $" \"{Assembly.GetExecutingAssembly().Location}\"";
-                run.SetValue("ClipSync", command);
+                run.SetValue("ClipSync", BuildStartupCommand());
             }
             else if (previous is not null)
             {
@@ -283,6 +314,36 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 run.SetValue("ClipSync", previous);
             throw;
         }
+    }
+
+    // The app file a startup command runs: its first quoted path, or the dll after
+    // "dotnet". Null when the command isn't in the form BuildStartupCommand writes.
+    internal static string? RegisteredAppPath(string command)
+    {
+        var paths = System.Text.RegularExpressions.Regex.Matches(command, "\"([^\"]+)\"")
+            .Select(match => match.Groups[1].Value)
+            .ToList();
+        if (paths.Count == 0)
+            return null;
+
+        var isDotnet = Path.GetFileNameWithoutExtension(paths[0]).Equals("dotnet", StringComparison.OrdinalIgnoreCase);
+        return isDotnet ? paths.ElementAtOrDefault(1) : paths[0];
+    }
+
+    // The command Windows runs at sign-in: this executable, or "dotnet <app>.dll"
+    // when started that way. The dll path comes from the app directory, since
+    // Assembly.Location is empty in a single-file build.
+    private static string BuildStartupCommand()
+    {
+        var executable = Environment.ProcessPath ?? throw new InvalidOperationException("実行ファイルが見つかりません。");
+        var command = $"\"{executable}\"";
+        if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+        {
+            var dll = Path.Combine(AppContext.BaseDirectory, $"{Assembly.GetExecutingAssembly().GetName().Name}.dll");
+            command += $" \"{dll}\"";
+        }
+
+        return command;
     }
 
     private string GetDisplayAddressLabel()
