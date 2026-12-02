@@ -1,3 +1,4 @@
+using System.Text;
 using ClipSync.WindowsApp.Server;
 
 namespace ClipSync.WindowsApp.Tests;
@@ -126,6 +127,25 @@ public class RtfConverterTests
     public void Extracts_plain_text() =>
         Assert.Equal("Hello world", RtfConverter.TryConvertToText(
             "{\\rtf1\\ansi{\\fonttbl\\f0 Helvetica;}\\f0 Hello \\b world\\b0}"u8.ToArray()));
+
+    // A link copied from Safari: the field instruction must not end up in the text.
+    private const string LinkRtf =
+        "{\\rtf1\\ansi{\\fonttbl\\f0 Helvetica;}\\f0 Star it on "
+        + "{\\field{\\*\\fldinst{HYPERLINK \"https://github.com/example\"}}{\\fldrslt GitHub}} please}";
+
+    [Fact]
+    public void Removes_field_instructions() =>
+        Assert.Equal(
+            "{\\rtf1\\ansi{\\fonttbl\\f0 Helvetica;}\\f0 Star it on {\\field{\\fldrslt GitHub}} please}",
+            RtfConverter.RemoveFieldInstructions(LinkRtf));
+
+    [Fact]
+    public void Keeps_escaped_braces_and_text_without_fields() =>
+        Assert.Equal("{\\rtf1 a \\{fldinst\\} b}", RtfConverter.RemoveFieldInstructions("{\\rtf1 a \\{fldinst\\} b}"));
+
+    [Fact]
+    public void Link_becomes_its_shown_text() =>
+        Assert.Equal("Star it on GitHub please", RtfConverter.TryConvertToText(Encoding.Latin1.GetBytes(LinkRtf)));
 
     [Fact]
     public void Rejects_non_rtf() =>
