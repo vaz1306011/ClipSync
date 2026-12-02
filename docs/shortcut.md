@@ -1,9 +1,9 @@
 # 捷徑端（iPhone Shortcuts）
 
-ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v3.2.1**（捷徑內的版本 `shortcutVersion` = 1），共 **314 個動作**。
+ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v3.2.2**（捷徑內的版本 `shortcutVersion` = 1），共 **326 個動作**。
 本文件是從實際捷徑檔解析出來的，動作編號與捷徑 App 裡由上到下的順序一致（註解也算一個動作）。
 
-- 分享連結：https://www.icloud.com/shortcuts/dd28baaf068d498389f317f5065c1667（README.md「iPhone」段落）
+- 分享連結：https://www.icloud.com/shortcuts/0c43875a5bbd456ab1e731990c5feacf（README.md「iPhone」段落）
 - 原始檔：[ClipSync.shortcut](ClipSync.shortcut)（未簽章 binary plist，由上面連結的 `shortcut` 欄位下載）
 - 重新解析：`python scripts/dump_shortcut.py docs/ClipSync.shortcut`
 - 更新捷徑後：重新下載檔案、覆蓋 `ClipSync.shortcut`、重跑解析與 `python scripts/check_shortcut.py`，並更新本文件與 README 的連結（文字連結和 QuickChart 的 QR code 網址兩處，`check_shortcut.py` 會檢查兩處是否一致）。
@@ -31,18 +31,18 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | `isWebLink` | 79、83 | 分享的項目是不是 Safari 網頁（`yes`／`no`） |
 | `shareResult` | 75、90、95 | 分享上傳的回應 |
 | `InitDict` | 208 | 第一次 `/clipboard/meta` 的回應 |
-| `lastKnownUpdatedAt` | 210、232、247、301 | 上一次已處理的伺服器 `updatedAt`（判斷電腦端有沒有新內容） |
-| `lastUploadedText` | 212、227、299 | 上一次上傳／下載後的手機剪貼簿（判斷文字有沒有變） |
-| `lastUploadedSize` | 214、242、300 | 上一次上傳／下載後的手機剪貼簿檔案大小（判斷檔案有沒有變） |
-| `lastOtpMessage` | 217、311 | 上一次送出的簡訊內容（避免重複送 `/otp`） |
-| `currentClip` | 220 | 本輪迴圈讀到的手機剪貼簿 |
-| `Extension` | 222 | `currentClip` 的副檔名（純文字時為空） |
-| `CurrentSize` | 239 | `currentClip` 的檔案大小 |
-| `MetaDict` | 282 | 本輪 `/clipboard/meta` 回應 |
-| `NewUpdatedAt` | 284 | 本輪伺服器 `updatedAt` |
-| `RemoteType` | 286 | 本輪伺服器內容種類（`text` / `file`） |
-| `RemoteFileName` | 288 | 伺服器檔名（**目前沒有任何動作使用**） |
-| `otpMessage` | 308 | 本輪讀到的最近簡訊（多封以 `<<ClipSync:next>>` 串接） |
+| `lastKnownUpdatedAt` | 210、244、259、313 | 上一次已處理的伺服器 `updatedAt`（判斷電腦端有沒有新內容） |
+| `lastUploadedText` | 212、239、311 | 上一次上傳／下載後的手機剪貼簿（判斷文字有沒有變） |
+| `lastUploadedSize` | 214、254、312 | 上一次上傳／下載後的手機剪貼簿檔案大小（判斷檔案有沒有變） |
+| `lastOtpMessage` | 217、323 | 上一次送出的簡訊內容（避免重複送 `/otp`） |
+| `currentClip` | 220、229 | 本輪迴圈讀到的手機剪貼簿 |
+| `Extension` | 222、231 | `currentClip` 的副檔名（純文字時為空） |
+| `CurrentSize` | 251 | `currentClip` 的檔案大小 |
+| `MetaDict` | 294 | 本輪 `/clipboard/meta` 回應 |
+| `NewUpdatedAt` | 296 | 本輪伺服器 `updatedAt` |
+| `RemoteType` | 298 | 本輪伺服器內容種類（`text` / `file`） |
+| `RemoteFileName` | 300 | 伺服器檔名（**目前沒有任何動作使用**） |
+| `otpMessage` | 320 | 本輪讀到的最近簡訊（多封以 `<<ClipSync:next>>` 串接） |
 
 ## 動作逐行說明
 
@@ -105,7 +105,7 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 70 | └ 設定變數 | `sharedExtension` |
 | 71 | └ 取得詳細資料 | `sharedItem` 的「名稱」（不含副檔名） |
 | 72 | └ 設定變數 | `sharedName` |
-| 73 | └ 如果（符合**任一**） | `sharedExtension` **是** `txt`，或**沒有任何值** → 視為文字（與主迴圈 224 相同的判斷） |
+| 73 | └ 如果（符合**任一**） | `sharedExtension` **是** `txt`，或**沒有任何值** → 視為文字（與主迴圈 236 相同的判斷） |
 | 74 | └└ 取得 URL 內容 | `POST {url}/clipboard`，body = `sharedItem`，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: text` |
 | 75 | └└ 設定變數 | `shareResult` = 74 的 URL 內容 |
 | 76 | └ 否則 | （檔案） |
@@ -202,7 +202,7 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 216 | 文字 | 空字串 |
 | 217 | 設定變數 | `lastOtpMessage` = 空字串 |
 
-### C. 主迴圈（218–314）
+### C. 主迴圈（218–326）
 
 | # | 動作 | 內容 |
 |---|---|---|
@@ -211,77 +211,88 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 220 | 設定變數 | `currentClip` = 剪貼簿 |
 | 221 | 取得詳細資料 | `currentClip` 的「副檔名」 |
 | 222 | 設定變數 | `Extension` |
-| 223 | 註解 | `text` |
-| 224 | 如果（符合**任一**） | `Extension` **是** `txt`，或 `Extension` **沒有任何值** → 視為文字 |
-| 225 | └ 如果（符合**全部**） | `currentClip` **不是** `lastUploadedText`，且 `currentClip` **有任何值** |
-| 226 | └└ 取得 URL 內容 | `POST {url}/clipboard`，body = `currentClip`（檔案本文），headers：`X-ClipSync-Key: {key}`、`X-Content-Type: text` |
-| 227 | └└ 設定變數 | `lastUploadedText` = `currentClip` |
-| 228 | └└ 註解 | `skip own upload` |
-| 229 | └└ 取得辭典 | 從 226 的 URL 內容（上傳成功時 Windows 端回傳與 `/clipboard/meta` 相同的 JSON；暫停同步或被設定排除時回 204，內容為空） |
-| 230 | └└ 取得辭典值 | `updatedAt` |
-| 231 | └└ 如果 | 230 的辭典值**有任何值** |
-| 232 | └└└ 設定變數 | `lastKnownUpdatedAt` = 剛上傳內容的 `updatedAt`（下一輪不會把自己上傳的內容再下載回來） |
-| 233 | └└ 結束如果 | |
-| 234 | └ 否則 | （空） |
-| 235 | └ 結束如果 | |
-| 236 | 註解 | `file` |
-| 237 | 否則（224 的否則 = 檔案） | |
-| 238 | └ 取得詳細資料 | `currentClip` 的「檔案大小」 |
-| 239 | └ 設定變數 | `CurrentSize` |
-| 240 | └ 如果 | `CurrentSize` **不是** `lastUploadedSize`（單位 B） |
-| 241 | └└ 取得 URL 內容 | `POST {url}/clipboard`，body = `currentClip`，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: file`、`X-Extension: {Extension}` |
-| 242 | └└ 設定變數 | `lastUploadedSize` = `CurrentSize` |
-| 243 | └└ 註解 | `skip own upload` |
-| 244 | └└ 取得辭典 | 從 241 的 URL 內容（上傳成功時 Windows 端回傳與 `/clipboard/meta` 相同的 JSON；暫停同步或被設定排除時回 204，內容為空） |
-| 245 | └└ 取得辭典值 | `updatedAt` |
-| 246 | └└ 如果 | 245 的辭典值**有任何值** |
-| 247 | └└└ 設定變數 | `lastKnownUpdatedAt` = 剛上傳內容的 `updatedAt`（下一輪不會把自己上傳的內容再下載回來） |
-| 248 | └└ 結束如果 | |
-| 249 | └ 否則 | （空） |
-| 250 | └ 結束如果 | |
-| 251 | 結束如果 | （224 的結束） |
-| 252 | 註解 | `download` |
-| 253 | 取得 URL 內容 | `GET {url}/clipboard/meta`，header `X-ClipSync-Key: {key}` |
-| 254 | 註解 | `key mismatch: forget the pairing and ask to scan again` |
-| 255 | 如果 | 253 的 URL 內容（轉成文字）**是** `unauthorized`（金鑰不符時 Windows 端回 401 與這個本文） |
-| 256–277 | └ 儲存設定檔 | 用 `hosts` **重建** `ClipSync/clipsync-config.json`，略過第 `currentIndex` 筆（只刪掉目前使用的這組，其他網路的連線資料保留；寫法同 164–184） |
-| 278 | └ 顯示通知 | 「ペアリングキーが一致しません」（このネットワークの接続先を削除しました…） |
-| 279 | └ 停止此捷徑 | |
-| 280 | 結束如果 | |
-| 281 | 取得辭典 | |
-| 282 | 設定變數 | `MetaDict` |
-| 283 | 取得辭典值 | `updatedAt` |
-| 284 | 設定變數 | `NewUpdatedAt` = 283 的辭典值（v3.1.0 以前誤接到 287 取 `fileName` 的輸出，`updatedAt` 從未被正確比較，見下方「觀察到的細節」） |
-| 285 | 取得辭典值 | `type` |
-| 286 | 設定變數 | `RemoteType` |
-| 287 | 取得辭典值 | `fileName` |
-| 288 | 設定變數 | `RemoteFileName`（未使用） |
-| 289 | 如果 | `NewUpdatedAt` **不是** `lastKnownUpdatedAt`（電腦端有新內容） |
-| 290 | └ 註解 | `download file` |
-| 291 | └ 取得 URL 內容 | `GET {url}/clipboard/data`，header `X-ClipSync-Key: {key}` |
-| 292 | └ 如果 | `RemoteType` **是** `file` |
-| 293 | └└ 設定剪貼簿 | 291 的 URL 內容（依回應 `Content-Type` 自動變成圖片／檔案） |
-| 294 | └ 否則 | |
-| 295 | └└ 註解 | `downalod text`（原文拼字） |
-| 296 | └└ 設定剪貼簿 | 291 的 URL 內容（文字） |
-| 297 | └ 結束如果 | |
-| 298 | └ 取得剪貼簿 | 讀回剛寫入的內容 |
-| 299 | └ 設定變數 | `lastUploadedText` = 剛寫入後的剪貼簿 |
-| 300 | └ 設定變數 | `lastUploadedSize` = 剛寫入後的剪貼簿檔案大小 |
-| 301 | └ 設定變數 | `lastKnownUpdatedAt` = `NewUpdatedAt` |
-| 302 | 否則 | （空） |
-| 303 | 結束如果 | |
-| 304 | 註解 | `otp` |
-| 305 | 尋找訊息 | 「訊息」App 的訊息，條件：日期在**最近 10 分鐘**內，依日期新到舊排序，不限數量 |
-| 306 | 合併文字 | 305 的訊息「內文」，以 `\n<<ClipSync:next>>\n` 串接 |
-| 307 | 文字 | 306 的合併文字 |
-| 308 | 設定變數 | `otpMessage` |
-| 309 | 如果（符合**全部**） | `otpMessage` **不是** `lastOtpMessage`，且 `otpMessage` **有任何值** |
-| 310 | └ 取得 URL 內容 | `POST {url}/otp`，body = 307 的文字，header `X-ClipSync-Key: {key}` |
-| 311 | └ 設定變數 | `lastOtpMessage` = `otpMessage` |
-| 312 | 結束如果 | |
-| 313 | 等待 | 沒有設定秒數 → 捷徑預設 **1 秒** |
-| 314 | 結束重複 | |
+| 223 | 註解 | `a copied address arrives as an .html item: send it as its text` |
+| 224 | 如果 | `Extension` **是** `html`（Safari 的網址列「拷貝」和「拷貝連結」都是這種項目，類型為 URL；選取文字後的「拷貝」不是 html） |
+| 225 | └ 文字 | `currentClip` 轉成 URL |
+| 226 | └ 文字 | `currentClip` 轉成文字 |
+| 227 | └ 如果 | 226 **開頭是** `http` |
+| 228 | └└ 如果 | 226 **是** 225（文字就是網址本身；不看顯示的類型名稱，不受系統語言影響） |
+| 229 | └└└ 設定變數 | `currentClip` = 226 的網址文字 |
+| 230–231 | └└└ 文字／設定變數 | `Extension` = `txt` → 走下面的文字分支（設成空字串會被當成「有值」而走檔案分支），以 `lastUploadedText` 比對，不會每輪重送 |
+| 232 | └└ 結束如果 | |
+| 233 | └ 結束如果 | |
+| 234 | 結束如果 | |
+| 235 | 註解 | `text` |
+| 236 | 如果（符合**任一**） | `Extension` **是** `txt`，或 `Extension` **沒有任何值** → 視為文字 |
+| 237 | └ 如果（符合**全部**） | `currentClip`（轉成文字）**不是** `lastUploadedText`，且 `currentClip` **有任何值** |
+| 238 | └└ 取得 URL 內容 | `POST {url}/clipboard`，body = `currentClip`（檔案本文），headers：`X-ClipSync-Key: {key}`、`X-Content-Type: text` |
+| 239 | └└ 設定變數 | `lastUploadedText` = `currentClip` |
+| 240 | └└ 註解 | `skip own upload` |
+| 241 | └└ 取得辭典 | 從 238 的 URL 內容（上傳成功時 Windows 端回傳與 `/clipboard/meta` 相同的 JSON；暫停同步或被設定排除時回 204，內容為空） |
+| 242 | └└ 取得辭典值 | `updatedAt` |
+| 243 | └└ 如果 | 242 的辭典值**有任何值** |
+| 244 | └└└ 設定變數 | `lastKnownUpdatedAt` = 剛上傳內容的 `updatedAt`（下一輪不會把自己上傳的內容再下載回來） |
+| 245 | └└ 結束如果 | |
+| 246 | └ 否則 | （空） |
+| 247 | └ 結束如果 | |
+| 248 | 註解 | `file` |
+| 249 | 否則（236 的否則 = 檔案） | |
+| 250 | └ 取得詳細資料 | `currentClip` 的「檔案大小」 |
+| 251 | └ 設定變數 | `CurrentSize` |
+| 252 | └ 如果 | `CurrentSize` **不是** `lastUploadedSize`（單位 B） |
+| 253 | └└ 取得 URL 內容 | `POST {url}/clipboard`，body = `currentClip`，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: file`、`X-Extension: {Extension}` |
+| 254 | └└ 設定變數 | `lastUploadedSize` = `CurrentSize` |
+| 255 | └└ 註解 | `skip own upload` |
+| 256 | └└ 取得辭典 | 從 253 的 URL 內容（上傳成功時 Windows 端回傳與 `/clipboard/meta` 相同的 JSON；暫停同步或被設定排除時回 204，內容為空） |
+| 257 | └└ 取得辭典值 | `updatedAt` |
+| 258 | └└ 如果 | 257 的辭典值**有任何值** |
+| 259 | └└└ 設定變數 | `lastKnownUpdatedAt` = 剛上傳內容的 `updatedAt`（下一輪不會把自己上傳的內容再下載回來） |
+| 260 | └└ 結束如果 | |
+| 261 | └ 否則 | （空） |
+| 262 | └ 結束如果 | |
+| 263 | 結束如果 | （236 的結束） |
+| 264 | 註解 | `download` |
+| 265 | 取得 URL 內容 | `GET {url}/clipboard/meta`，header `X-ClipSync-Key: {key}` |
+| 266 | 註解 | `key mismatch: forget the pairing and ask to scan again` |
+| 267 | 如果 | 265 的 URL 內容（轉成文字）**是** `unauthorized`（金鑰不符時 Windows 端回 401 與這個本文） |
+| 268–289 | └ 儲存設定檔 | 用 `hosts` **重建** `ClipSync/clipsync-config.json`，略過第 `currentIndex` 筆（只刪掉目前使用的這組，其他網路的連線資料保留；寫法同 164–184） |
+| 290 | └ 顯示通知 | 「ペアリングキーが一致しません」（このネットワークの接続先を削除しました…） |
+| 291 | └ 停止此捷徑 | |
+| 292 | 結束如果 | |
+| 293 | 取得辭典 | |
+| 294 | 設定變數 | `MetaDict` |
+| 295 | 取得辭典值 | `updatedAt` |
+| 296 | 設定變數 | `NewUpdatedAt` = 295 的辭典值（v3.1.0 以前誤接到 299 取 `fileName` 的輸出，`updatedAt` 從未被正確比較，見下方「觀察到的細節」） |
+| 297 | 取得辭典值 | `type` |
+| 298 | 設定變數 | `RemoteType` |
+| 299 | 取得辭典值 | `fileName` |
+| 300 | 設定變數 | `RemoteFileName`（未使用） |
+| 301 | 如果 | `NewUpdatedAt` **不是** `lastKnownUpdatedAt`（電腦端有新內容） |
+| 302 | └ 註解 | `download file` |
+| 303 | └ 取得 URL 內容 | `GET {url}/clipboard/data`，header `X-ClipSync-Key: {key}` |
+| 304 | └ 如果 | `RemoteType` **是** `file` |
+| 305 | └└ 設定剪貼簿 | 303 的 URL 內容（依回應 `Content-Type` 自動變成圖片／檔案） |
+| 306 | └ 否則 | |
+| 307 | └└ 註解 | `downalod text`（原文拼字） |
+| 308 | └└ 設定剪貼簿 | 303 的 URL 內容（文字） |
+| 309 | └ 結束如果 | |
+| 310 | └ 取得剪貼簿 | 讀回剛寫入的內容 |
+| 311 | └ 設定變數 | `lastUploadedText` = 剛寫入後的剪貼簿 |
+| 312 | └ 設定變數 | `lastUploadedSize` = 剛寫入後的剪貼簿檔案大小 |
+| 313 | └ 設定變數 | `lastKnownUpdatedAt` = `NewUpdatedAt` |
+| 314 | 否則 | （空） |
+| 315 | 結束如果 | |
+| 316 | 註解 | `otp` |
+| 317 | 尋找訊息 | 「訊息」App 的訊息，條件：日期在**最近 10 分鐘**內，依日期新到舊排序，不限數量 |
+| 318 | 合併文字 | 317 的訊息「內文」，以 `\n<<ClipSync:next>>\n` 串接 |
+| 319 | 文字 | 318 的合併文字 |
+| 320 | 設定變數 | `otpMessage` |
+| 321 | 如果（符合**全部**） | `otpMessage` **不是** `lastOtpMessage`，且 `otpMessage` **有任何值** |
+| 322 | └ 取得 URL 內容 | `POST {url}/otp`，body = 319 的文字，header `X-ClipSync-Key: {key}` |
+| 323 | └ 設定變數 | `lastOtpMessage` = `otpMessage` |
+| 324 | 結束如果 | |
+| 325 | 等待 | 沒有設定秒數 → 捷徑預設 **1 秒** |
+| 326 | 結束重複 | |
 
 每輪順序固定：**先上傳（手機有新內容才傳）→ 再問電腦有沒有新內容（有才下載）→ 送最近的簡訊給 `/otp` → 等 1 秒**。
 
@@ -290,47 +301,48 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 捷徑動作 | 呼叫 | Windows 端程式 |
 |---|---|---|
 | 45–47 | 配對 QR 內容 `{"url","key"}` | `PairingQrCode.cs` `BuildPayload` |
-| 135、253 | `GET /clipboard/meta` | `ClipSyncServer.cs` `MapGet("/clipboard/meta")` → `VisibleMeta`；回傳 `ClipboardMetaDto(type, fileName, mimeType, updatedAt)`（camelCase JSON） |
-| 74、89、94、226、241 | `POST /clipboard` | `ClipSyncServer.cs` `MapPost("/clipboard")`；受理後回傳 `ToMetaDto(payload)`（125–126、229–232、244–247 讀其 `updatedAt`） |
-| 291 | `GET /clipboard/data` | `ClipSyncServer.cs` `MapGet("/clipboard/data")` |
-| 310 | `POST /otp` | `ClipSyncServer.cs` `MapPost("/otp")` → `OtpInbox`、`OtpExtractor` |
-| 所有請求的 `X-ClipSync-Key` | 驗證 | `ClipSyncServer.cs` `IsAuthorized`；不符時由 `StartAsync` 開頭的中介軟體回 401 與本文 `unauthorized`（99、137、255 判斷） |
+| 135、265 | `GET /clipboard/meta` | `ClipSyncServer.cs` `MapGet("/clipboard/meta")` → `VisibleMeta`；回傳 `ClipboardMetaDto(type, fileName, mimeType, updatedAt)`（camelCase JSON） |
+| 74、89、94、238、253 | `POST /clipboard` | `ClipSyncServer.cs` `MapPost("/clipboard")`；受理後回傳 `ToMetaDto(payload)`（125–126、241–244、256–259 讀其 `updatedAt`） |
+| 303 | `GET /clipboard/data` | `ClipSyncServer.cs` `MapGet("/clipboard/data")` |
+| 322 | `POST /otp` | `ClipSyncServer.cs` `MapPost("/otp")` → `OtpInbox`、`OtpExtractor` |
+| 所有請求的 `X-ClipSync-Key` | 驗證 | `ClipSyncServer.cs` `IsAuthorized`；不符時由 `StartAsync` 開頭的中介軟體回 401 與本文 `unauthorized`（99、137、267 判斷） |
 
 ### 兩邊必須一致的約定
 
 | 約定 | 捷徑端 | Windows 端 | 改一邊要改另一邊 |
 |---|---|---|---|
-| 認證 header 名稱 | `X-ClipSync-Key`（74、89、94、135、226、241、253、291、310） | `ClipSyncServer.AuthHeader` | 捷徑 9 個請求都要改 |
-| 內容種類 header | `X-Content-Type: text`／`file`（74、89、94、226、241） | `ClipSyncServer.ContentTypeHeader`（只有 `"file"` 走檔案，其他都當文字） | 74、89、94、226、241 |
-| 副檔名 header | `X-Extension`（94、241） | `ClipSyncServer.ExtensionHeader`；決定 MIME（`MimeTypesByExtension`）與檔名 `clipboard.<副檔名>`（沒送時改用檔名的副檔名） | 94、241 |
-| 檔名 header | 只有分享表單（94）送 `X-File-Name`，值經 URL 編碼（93）；主迴圈 241 沒有送（iOS 剪貼簿不保留檔名） | `ClipSyncServer.FileNameHeader`；`DecodeFileName` 解碼並只留最後一段路徑，有值才覆蓋預設檔名 | 93、94 |
-| meta 欄位名 | 讀 `updatedAt`、`type`、`fileName`（209/230/245/283、285、287） | `ClipboardMetaDto` | 283、285、287 的鍵名 |
-| meta `type` 值 | 與 `"file"` 比較（292） | `ToMetaDto`（只會是 `"file"` 或 `"text"`） | 292 |
-| 端點路徑 | `/clipboard/meta`、`/clipboard`、`/clipboard/data`、`/otp` | `MapGet`／`MapPost` | 74、89、94、135、226、241、253、291、310 |
-| 下載回應 | 293、296 直接把 URL 內容設為剪貼簿，靠 `Content-Type` 判斷類型 | 文字 `text/plain; charset=utf-8`；檔案 `payload.MimeType` | MIME 表在 `MimeTypesByExtension`，沒列到的副檔名會變 `application/octet-stream` |
-| 金鑰不符的回應 | 與 `unauthorized` 比較（99、137、255） | `StartAsync` 開頭的中介軟體寫出的本文 | 99、137、255 |
+| 認證 header 名稱 | `X-ClipSync-Key`（74、89、94、135、238、253、265、303、322） | `ClipSyncServer.AuthHeader` | 捷徑 9 個請求都要改 |
+| 內容種類 header | `X-Content-Type: text`／`file`（74、89、94、238、253） | `ClipSyncServer.ContentTypeHeader`（只有 `"file"` 走檔案，其他都當文字） | 74、89、94、238、253 |
+| 副檔名 header | `X-Extension`（94、253） | `ClipSyncServer.ExtensionHeader`；決定 MIME（`MimeTypesByExtension`）與檔名 `clipboard.<副檔名>`（沒送時改用檔名的副檔名） | 94、253 |
+| 檔名 header | 只有分享表單（94）送 `X-File-Name`，值經 URL 編碼（93）；主迴圈 253 沒有送（iOS 剪貼簿不保留檔名） | `ClipSyncServer.FileNameHeader`；`DecodeFileName` 解碼並只留最後一段路徑，有值才覆蓋預設檔名 | 93、94 |
+| meta 欄位名 | 讀 `updatedAt`、`type`、`fileName`（209/242/257/295、297、299） | `ClipboardMetaDto` | 295、297、299 的鍵名 |
+| meta `type` 值 | 與 `"file"` 比較（304） | `ToMetaDto`（只會是 `"file"` 或 `"text"`） | 304 |
+| 端點路徑 | `/clipboard/meta`、`/clipboard`、`/clipboard/data`、`/otp` | `MapGet`／`MapPost` | 74、89、94、135、238、253、265、303、322 |
+| 下載回應 | 305、308 直接把 URL 內容設為剪貼簿，靠 `Content-Type` 判斷類型 | 文字 `text/plain; charset=utf-8`；檔案 `payload.MimeType` | MIME 表在 `MimeTypesByExtension`，沒列到的副檔名會變 `application/octet-stream` |
+| 金鑰不符的回應 | 與 `unauthorized` 比較（99、137、267） | `StartAsync` 開頭的中介軟體寫出的本文 | 99、137、267 |
 | 捷徑版本 | `shortcutVersion`（3）與 meta 的 `minShortcutVersion` 比較（188–190） | `ClipSyncServer.MinShortcutVersion`，由 `ToMetaDto` 放進 meta | 兩側一起改時，3 與 `MinShortcutVersion` 都要調高 |
-| 簡訊分隔字串 | `<<ClipSync:next>>`（306） | `OtpInbox` | 306 |
+| 簡訊分隔字串 | `<<ClipSync:next>>`（318） | `OtpInbox` | 318 |
 | 配對 QR | 46 取文字、47 解析、48/50 取 `url`/`key` | `PairingQrCode.BuildPayload` JSON 鍵名 `url`、`key` | 48、50 的鍵名 |
-| 輪詢間隔 | 313 等待（預設 1 秒） | 無對應 | 只在捷徑端調 |
+| 輪詢間隔 | 325 等待（預設 1 秒） | 無對應 | 只在捷徑端調 |
 | port | 由 QR 的 `url` 帶入 | `AppConfig` 的 Port（預設 913） | 不用改捷徑，重新配對即可 |
 
 ## 觀察到的細節（不是已確認的 bug，改邏輯前先知道）
 
-- 226、241 的 `WFJSONValues`（含 `clipboard-image.jepg` 的拼字）是舊版 Base64/JSON 時代的殘留；因為請求本文類型是「檔案」（`WFHTTPBodyType=File`，使用 `currentClip`），實際上不會送出。Windows 端已在 `dda7482` 改為 raw bytes。
-- 253、291 這兩個 GET 動作以前也帶著 `WFRequestVariable={currentClip}` 與本文類型「檔案」。剪貼簿是照片時，iOS 會把每一輪的 GET 都算成「分享照片」，一次執行累積約 20 次就以「此動作正在嘗試分享 21 個照片項目」擋下並停止捷徑。已移除這兩個 GET 的本文設定。
-- 224 的判斷用「副檔名」：副檔名是 `txt` 或空 → 文字；其他（如 `png`、`heic`、`pdf`）→ 檔案。圖片從相簿複製時副檔名通常有值，所以走檔案分支。
-- 文字上傳的判斷看「內容有沒有變」（225），檔案則看「大小有沒有變」（240）；兩個不同大小但不同內容的檔案連續複製不會被偵測到，大小相同的檔案也不會重傳。
-- 293 與 296 的動作完全相同，檔案與文字分支目前沒有差別。
-- 288 的 `RemoteFileName` 沒有被使用。
-- v3.1.0 以前的 284 引用的是 287（取 `fileName`）的輸出，而 287 在 284 之後才執行，所以 `NewUpdatedAt` 拿到的是上一輪的檔名（文字時為空）。電腦端有沒有新內容的判斷因此失準，上傳後的回應 `updatedAt` 也永遠比不上，導致每輪都重新下載、把手機剛複製的內容蓋掉。已改成引用 283。
+- 238、253 的 `WFJSONValues`（含 `clipboard-image.jepg` 的拼字）是舊版 Base64/JSON 時代的殘留；因為請求本文類型是「檔案」（`WFHTTPBodyType=File`，使用 `currentClip`），實際上不會送出。Windows 端已在 `dda7482` 改為 raw bytes。
+- 265、303 這兩個 GET 動作以前也帶著 `WFRequestVariable={currentClip}` 與本文類型「檔案」。剪貼簿是照片時，iOS 會把每一輪的 GET 都算成「分享照片」，一次執行累積約 20 次就以「此動作正在嘗試分享 21 個照片項目」擋下並停止捷徑。已移除這兩個 GET 的本文設定。
+- 236 的判斷用「副檔名」：副檔名是 `txt` 或空 → 文字；其他（如 `png`、`heic`、`pdf`）→ 檔案。圖片從相簿複製時副檔名通常有值，所以走檔案分支。
+- 文字上傳的判斷看「內容有沒有變」（237），檔案則看「大小有沒有變」（252）；兩個不同大小但不同內容的檔案連續複製不會被偵測到，大小相同的檔案也不會重傳。
+- 305 與 308 的動作完全相同，檔案與文字分支目前沒有差別。
+- 300 的 `RemoteFileName` 沒有被使用。
+- v3.1.0 以前的 296 引用的是 299（取 `fileName`）的輸出，而 299 在 296 之後才執行，所以 `NewUpdatedAt` 拿到的是上一輪的檔名（文字時為空）。電腦端有沒有新內容的判斷因此失準，上傳後的回應 `updatedAt` 也永遠比不上，導致每輪都重新下載、把手機剛複製的內容蓋掉。已改成引用 295。
 
 ## 連結沿革（新到舊）
 
 | 日期 | commit | 連結 ID | 備註 |
 |---|---|---|---|
-| 2026-12-02 | — | `dd28baaf068d498389f317f5065c1667` | 目前版本 ClipSync v3.2.1：設定檔改成先轉成辭典再儲存（121、159、184、277 前），修正 v3.2.0 把設定存成 `clipsync-config.json.txt`、每次啟動都要求掃 QR 的問題 |
-| 2026-12-02 | — | `8f6f71a43ce543b189f51c8570ce1f77` | ClipSync v3.2.0（`shortcutVersion` 1；同內容先以名稱 ClipSync 發布過 `26b2358ab12e4d9bad54d2317acd2a61`，已改名重發）：上傳後記下回應的 `updatedAt`，不再把自己上傳的內容下載回來（228–233、243–248）；可從分享表單傳送單一項目並保留檔名（65–133）；修正 284 誤接 `fileName` 的引用；Safari 網頁與網址改為以文字送出網址（86–91）；金鑰不符時清空設定檔並通知重新配對，連線成功時通知開始同步（98–124、136–206、254–280）；啟動時比對捷徑版本，太舊時從 README 取出共享連結直接開啟，Windows 端太舊時通知（2–4、186–205）；移除 GET 動作殘留的請求本文，避免複製照片後被 iOS 以分享太多照片為由停止；分享時只把 html（Safari 網頁）轉成網址，避免影像轉 URL 失敗（77–85）；連線資料改成依 Wi-Fi 名稱分組儲存，換到沒有資料的網路時連線前就提示，新增的資料在連線成功後才寫入（5–64、163–185），金鑰不符時只刪除目前那一組 |
+| 2026-12-02 | — | `0c43875a5bbd456ab1e731990c5feacf` | 目前版本 ClipSync v3.2.2：從 Safari 拷貝的網址（網址列、拷貝連結）在同步迴圈裡改成以文字送出，不再變成 html 檔（223–234） |
+| 2026-12-02 | — | `dd28baaf068d498389f317f5065c1667` | ClipSync v3.2.1：設定檔改成先轉成辭典再儲存（121、159、184、289 前），修正 v3.2.0 把設定存成 `clipsync-config.json.txt`、每次啟動都要求掃 QR 的問題 |
+| 2026-12-02 | — | `8f6f71a43ce543b189f51c8570ce1f77` | ClipSync v3.2.0（`shortcutVersion` 1；同內容先以名稱 ClipSync 發布過 `26b2358ab12e4d9bad54d2317acd2a61`，已改名重發）：上傳後記下回應的 `updatedAt`，不再把自己上傳的內容下載回來（240–245、255–260）；可從分享表單傳送單一項目並保留檔名（65–133）；修正 296 誤接 `fileName` 的引用；Safari 網頁與網址改為以文字送出網址（86–91）；金鑰不符時清空設定檔並通知重新配對，連線成功時通知開始同步（98–124、136–206、266–292）；啟動時比對捷徑版本，太舊時從 README 取出共享連結直接開啟，Windows 端太舊時通知（2–4、186–205）；移除 GET 動作殘留的請求本文，避免複製照片後被 iOS 以分享太多照片為由停止；分享時只把 html（Safari 網頁）轉成網址，避免影像轉 URL 失敗（77–85）；連線資料改成依 Wi-Fi 名稱分組儲存，換到沒有資料的網路時連線前就提示，新增的資料在連線成功後才寫入（5–64、163–185），金鑰不符時只刪除目前那一組 |
 | — | — | `f55c3e0c46c745fdbeb86d426d88a71f` | ClipSync v3.1.0；新增每輪把最近 10 分鐘的簡訊送到 `/otp` |
 | 2026-11-25 | — | `8205c3dfd71549cf9a78eb36c2d4ba07` | ClipSync v3.0.2；設定檔的讀取與儲存統一為「我的iPhone」同一位置 |
 | 2026-10-08 | `6d5aa97` | `53703918479549869180d8c095528262` | 讀取在「我的iPhone」、儲存在 iCloud Drive |
