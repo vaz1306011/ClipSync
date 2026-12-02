@@ -135,15 +135,22 @@ internal static class TextInputLocator
         }
     }
 
+    // Only a document that says it is read-only counts: an editable one (a rich
+    // editor's designMode page) often has no ValuePattern, and must keep its caret.
     private static bool IsFocusOnReadOnlyPage()
     {
         try
         {
             var element = AutomationElement.FocusedElement;
 
-            return element is not null
-                && element.Current.ControlType == ControlType.Document
-                && !IsEditable(element);
+            if (element is null || element.Current.ControlType != ControlType.Document)
+                return false;
+
+            if (element.TryGetCurrentPattern(ValuePattern.Pattern, out var value))
+                return ((ValuePattern)value).Current.IsReadOnly;
+
+            return element.TryGetCurrentPattern(TextPattern.Pattern, out var text)
+                && ((TextPattern)text).DocumentRange.GetAttributeValue(TextPattern.IsReadOnlyAttribute) is true;
         }
         catch (Exception)
         {
