@@ -151,3 +151,15 @@ public class RtfConverterTests
     public void Rejects_non_rtf() =>
         Assert.Null(RtfConverter.TryConvertToText("plain"u8.ToArray()));
 }
+
+// Which file a saved sign-in command runs, to compare its version with this build.
+public class StartupEntryTests
+{
+    [Theory]
+    [InlineData("\"C:\\Apps\\ClipSync.WindowsApp.exe\"", "C:\\Apps\\ClipSync.WindowsApp.exe")]
+    [InlineData("\"C:\\Program Files\\dotnet\\dotnet.exe\" \"C:\\src\\bin\\ClipSync.WindowsApp.dll\"", "C:\\src\\bin\\ClipSync.WindowsApp.dll")]
+    [InlineData("C:\\Apps\\ClipSync.WindowsApp.exe", null)]
+    [InlineData("\"C:\\Program Files\\dotnet\\dotnet.exe\"", null)]
+    public void Finds_the_app_file(string command, string? expected) =>
+        Assert.Equal(expected, TrayApplicationContext.RegisteredAppPath(command));
+}

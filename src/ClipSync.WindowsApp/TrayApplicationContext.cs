@@ -79,19 +79,29 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     // Sign-in runs whatever path was saved with the setting, so a new version
     // placed elsewhere (or renamed on download) would leave the old one starting.
-    // A released build points the entry at itself on every start; local builds
-    // (unstamped 1.0.0) leave it alone so trying one out doesn't move sign-in to it.
+    // A released build takes the entry over when the registered copy is gone or
+    // older than itself; an older copy started to check something leaves it alone,
+    // and so do local builds (unstamped 1.0.0).
     private static void RefreshStartupEntry(AppConfig config)
     {
-        if (!config.StartOnSignIn || Assembly.GetExecutingAssembly().GetName().Version == UpdateChecker.UnstampedVersion)
+        var current = Assembly.GetExecutingAssembly().GetName().Version;
+        if (!config.StartOnSignIn || current is null || current == UpdateChecker.UnstampedVersion)
             return;
 
         try
         {
             using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
             var command = BuildStartupCommand();
-            if (!string.Equals(run.GetValue("ClipSync") as string, command, StringComparison.OrdinalIgnoreCase))
-                run.SetValue("ClipSync", command);
+            var registered = run.GetValue("ClipSync") as string;
+            if (string.Equals(registered, command, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (registered is not null && RegisteredAppPath(registered) is { } path && File.Exists(path)
+                && FileVersionInfo.GetVersionInfo(path).FileVersion is { } text
+                && Version.TryParse(text, out var registeredVersion) && registeredVersion >= current)
+                return;
+
+            run.SetValue("ClipSync", command);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException
                                    or System.Security.SecurityException or InvalidOperationException)
@@ -304,6 +314,20 @@ internal sealed class TrayApplicationContext : ApplicationContext
                 run.SetValue("ClipSync", previous);
             throw;
         }
+    }
+
+    // The app file a startup command runs: its first quoted path, or the dll after
+    // "dotnet". Null when the command isn't in the form BuildStartupCommand writes.
+    internal static string? RegisteredAppPath(string command)
+    {
+        var paths = System.Text.RegularExpressions.Regex.Matches(command, "\"([^\"]+)\"")
+            .Select(match => match.Groups[1].Value)
+            .ToList();
+        if (paths.Count == 0)
+            return null;
+
+        var isDotnet = Path.GetFileNameWithoutExtension(paths[0]).Equals("dotnet", StringComparison.OrdinalIgnoreCase);
+        return isDotnet ? paths.ElementAtOrDefault(1) : paths[0];
     }
 
     // The command Windows runs at sign-in: this executable, or "dotnet <app>.dll"
