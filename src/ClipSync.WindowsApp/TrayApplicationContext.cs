@@ -31,6 +31,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
     // center copies its own one.
     private const string OtpArgument = "otp";
     private const string UpdateArgument = "update";
+    private const string SharedUrlArgument = "sharedUrl";
+    private const string SharedFileArgument = "sharedFile";
+    // A toast holds about 5 KB in all, so a longer address is only on the clipboard.
+    private const int MaxToastUrlLength = 1024;
 
     private OtpPopupForm? _otpPopup;
 
@@ -193,6 +197,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var server = new ClipSyncServer(config, store, devices);
         server.RemoteClipboardReceived += OnRemoteClipboardReceived;
         server.OtpReceived += OnOtpReceived;
+        server.SharedItemReceived += OnSharedItemReceived;
 
         return (store, pushService, server);
     }
@@ -371,6 +376,54 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }, null);
     }
 
+    private void OnSharedItemReceived(object? sender, ClipboardPayload payload)
+    {
+        // Posted after the clipboard write above, so a shared file already exists.
+        _uiContext.Post(_ =>
+        {
+            if (ReferenceEquals(sender, _server) && _config.AllowsClipboard(payload))
+                NotifySharedItem(payload);
+        }, null);
+    }
+
+    private void NotifySharedItem(ClipboardPayload payload)
+    {
+        var isFile = payload.Type == ClipboardContentType.File;
+        var title = isFile ? "iPhone からファイルを受け取りました" : "iPhone から URL を受け取りました";
+        var content = isFile ? payload.FileName ?? "file" : payload.Text!.Trim();
+
+        try
+        {
+            var toast = new ToastContentBuilder().AddText(title).AddText(content);
+
+            if (isFile)
+                toast.AddArgument(SharedFileArgument, content).AddText("クリックでフォルダーに表示");
+            else if (content.Length <= MaxToastUrlLength)
+                toast.AddArgument(SharedUrlArgument, content).AddText("クリックで開く");
+
+            toast.Show();
+        }
+        catch (Exception)
+        {
+            // Toasts unavailable: fall back to the tray balloon.
+            _trayIcon.ShowBalloonTip(5000, title, content.Length <= 200 ? content : content[..200] + "…", ToolTipIcon.Info);
+        }
+    }
+
+    private static void OpenSharedUrl(string url)
+    {
+        if (ClipSyncServer.IsWebAddress(url))
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    private static void ShowSharedFile(string fileName)
+    {
+        // Only the name travels in the toast, so it can't point anywhere else.
+        var path = ClipboardWatcher.ReceivedFilePath(Path.GetFileName(fileName));
+        if (File.Exists(path))
+            Process.Start("explorer.exe", $"/select,\"{path}\"");
+    }
+
     // Several codes can arrive in one request; announce them in order, so the
     // popup left on screen is the newest one's.
     private readonly object _otpNotificationsLock = new();
@@ -448,6 +501,18 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             if (releaseUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
                 Process.Start(new ProcessStartInfo(releaseUrl) { UseShellExecute = true });
+            return;
+        }
+
+        if (arguments.TryGetValue(SharedUrlArgument, out var sharedUrl))
+        {
+            OpenSharedUrl(sharedUrl);
+            return;
+        }
+
+        if (arguments.TryGetValue(SharedFileArgument, out var sharedFile))
+        {
+            ShowSharedFile(sharedFile);
             return;
         }
 

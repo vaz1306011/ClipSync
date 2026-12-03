@@ -25,7 +25,7 @@ Safari でリンクを開き、「ショートカットを追加」をタップ�
    - Windows でコピーした内容（テキスト・画像・任意のファイル）が iPhone 側に反映される
    - iPhone でコピーした内容も同様に Windows 側に反映される
 5. 同期を止めたいときは、実行中の画面に表示されている停止ボタンをタップしてショートカットを終了する
-6. 写真やファイルを 1 つだけ送りたいときは、写真・ファイルなどの App の共有メニューから「ClipSync」を選ぶ。その項目を Windows のクリップボードに送って通知を出し、同期のループには入らずに終了する
+6. 写真やファイルを 1 つだけ送りたいときは、写真・ファイルなどの App の共有メニューから「ClipSync」を選ぶ。その項目を Windows のクリップボードに送って通知を出し、同期のループには入らずに終了する。ファイルや URL を受け取った Windows 側にも通知が出て、クリックするとファイルはフォルダーに表示し、URL はブラウザーで開く
 
 注意事項：
 
@@ -69,7 +69,7 @@ iPhone（Shortcuts）
 
 | メソッド | パス              | 説明                                                                                                                                                                                                      |
 | -------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/clipboard`      | テキストまたはファイルをアップロード（生のバイト列。ファイルの場合は `X-Content-Type: file`、`X-File-Name`、`X-Extension` ヘッダーを付与。日本語などを含むファイル名はパーセントエンコードする）。受け付けたときは `/clipboard/meta` と同じ形式でメタ情報を返す |
+| `POST`   | `/clipboard`      | テキストまたはファイルをアップロード（生のバイト列。ファイルの場合は `X-Content-Type: file`、`X-File-Name`、`X-Extension` ヘッダーを付与。日本語などを含むファイル名はパーセントエンコードする）。受け付けたときは `/clipboard/meta` と同じ形式でメタ情報を返す。共有メニューからの送信には `X-ClipSync-Share` ヘッダーを付け、そのファイルや URL は Windows で通知する（このヘッダーがなくても、`X-File-Name` のあるファイルは通知する） |
 | `GET`    | `/clipboard/meta` | 現在のクリップボードのメタ情報（種類・ファイル名・MIME・更新日時）と、このサーバーで動くショートカットの最低バージョン（`minShortcutVersion`）を取得                                                                                                                                  |
 | `GET`    | `/clipboard/data` | 現在のクリップボードの実体（生のバイト列）を取得                                                                                                                                                          |
 | `POST`   | `/otp`            | SMS 本文（UTF-8 テキスト、64 KB まで。複数は `<<ClipSync:next>>` 区切り、新しい順）から認証コードを抽出して通知。処理済みは無視する                                                                       |
@@ -151,7 +151,7 @@ python3 scripts/check_shortcut.py
 次の項目は両側で一致させる必要があります。片方を変えたら、もう片方も変更してください。
 
 - API のパス（`/clipboard`、`/clipboard/meta`、`/clipboard/data`）
-- ヘッダー名（`X-ClipSync-Key`、`X-Content-Type`、`X-Extension`）
+- ヘッダー名（`X-ClipSync-Key`、`X-Content-Type`、`X-Extension`、`X-ClipSync-Share`）
 - `/clipboard/meta` の項目名（`updatedAt`、`type`、`fileName`）と `type` の値（`text` / `file`）
 - ペアリング QR コードの項目名（`url`、`key`）
 - ショートカットのバージョン（`ClipSyncServer.MinShortcutVersion` とショートカット冒頭の `shortcutVersion`。両側が一緒に変わったときは両方を上げる）

@@ -16,6 +16,7 @@ public sealed class ServerApiTests : IAsyncLifetime
     private ClipSyncServer _server = null!;
     private HttpClient _http = null!;
     private readonly List<ClipboardPayload> _received = [];
+    private readonly List<ClipboardPayload> _shared = [];
 
     public async Task InitializeAsync()
     {
@@ -26,6 +27,7 @@ public sealed class ServerApiTests : IAsyncLifetime
             _config.Port = FreePort();
             var server = new ClipSyncServer(_config, _store, new DeviceStore()) { ListenHost = "127.0.0.1" };
             server.RemoteClipboardReceived += (_, payload) => _received.Add(payload);
+            server.SharedItemReceived += (_, payload) => _shared.Add(payload);
             try
             {
                 await server.StartAsync();
@@ -152,6 +154,29 @@ public sealed class ServerApiTests : IAsyncLifetime
         Assert.Empty(await response.Content.ReadAsByteArrayAsync());
         Assert.Equal(before, (await Meta()).GetProperty("updatedAt").GetString());
         Assert.Single(_received);
+    }
+
+    [Fact]
+    public async Task Share_sheet_uploads_of_files_and_web_addresses_are_announced()
+    {
+        // A file name is enough, as shortcuts without the share header send it.
+        await UploadFile("%PDF"u8.ToArray(), ("X-Extension", "pdf"), ("X-File-Name", "a.pdf"));
+        await _http.SendAsync(WithBody(Request(HttpMethod.Post, "/clipboard"), "https://example.com/page"u8.ToArray(),
+            ("X-Content-Type", "text"), ("X-ClipSync-Share", "1")));
+
+        Assert.Equal(["a.pdf", "https://example.com/page"], _shared.Select(p => p.FileName ?? p.Text));
+    }
+
+    [Fact]
+    public async Task Sync_loop_uploads_and_shared_plain_text_are_not_announced()
+    {
+        await UploadText("https://example.com/page");
+        await UploadFile("%PDF"u8.ToArray(), ("X-Extension", "pdf"));
+        await _http.SendAsync(WithBody(Request(HttpMethod.Post, "/clipboard"), "see https://example.com"u8.ToArray(),
+            ("X-Content-Type", "text"), ("X-ClipSync-Share", "1")));
+
+        Assert.Equal(3, _received.Count);
+        Assert.Empty(_shared);
     }
 
     [Fact]
