@@ -27,6 +27,7 @@ internal sealed class ClipSyncServer
     private const string ContentTypeHeader = "X-Content-Type";
     private const string FileNameHeader = "X-File-Name";
     private const string ExtensionHeader = "X-Extension";
+    private const string ShareHeader = "X-ClipSync-Share";
     private const int MaxOtpBodyBytes = 64 * 1024;
 
     /// <summary>
@@ -171,6 +172,12 @@ internal sealed class ClipSyncServer
 
     public event EventHandler<ClipboardPayload>? RemoteClipboardReceived;
 
+    /// <summary>
+    /// Fired, after RemoteClipboardReceived, for a file or web address the user
+    /// sent from the share sheet rather than one the sync loop picked up.
+    /// </summary>
+    public event EventHandler<ClipboardPayload>? SharedItemReceived;
+
     /// <summary>Fired with the code extracted from an SMS posted to /otp.</summary>
     public event EventHandler<string>? OtpReceived;
 
@@ -307,6 +314,8 @@ internal sealed class ClipSyncServer
 
             _store.Set(payload);
             RemoteClipboardReceived?.Invoke(this, payload);
+            if (IsSharedItem(context.Request, payload))
+                SharedItemReceived?.Invoke(this, payload);
             await BroadcastMetaAsync(payload);
 
             // The uploader records this updatedAt as already seen, so it doesn't
@@ -478,6 +487,26 @@ internal sealed class ClipSyncServer
         "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
     };
 
+    // The share sheet marks its uploads with a header. Shortcuts from before it
+    // still give away a shared file, as only the share sheet sends a file name.
+    private static bool IsSharedItem(HttpRequest request, ClipboardPayload payload)
+    {
+        var marked = request.Headers.ContainsKey(ShareHeader)
+            || (request.Headers[ContentTypeHeader] == "file" && request.Headers[FileNameHeader].ToString().Length > 0);
+
+        return marked && (payload.Type == ClipboardContentType.File || IsWebAddress(payload.Text));
+    }
+
+    /// <summary>Whether the text is nothing but an http or https address.</summary>
+    internal static bool IsWebAddress(string? text)
+    {
+        text = text?.Trim();
+
+        return Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && !text!.Any(char.IsWhiteSpace);
+    }
+
     private static bool IsHtmlExtension(string extension) =>
         extension.Equals("html", StringComparison.OrdinalIgnoreCase)
         || extension.Equals("htm", StringComparison.OrdinalIgnoreCase);
@@ -507,11 +536,7 @@ internal sealed class ClipSyncServer
 
         var text = Encoding.UTF8.GetString(bytes).Trim();
 
-        return Uri.TryCreate(text, UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-            && !text.Any(char.IsWhiteSpace)
-            ? text
-            : null;
+        return IsWebAddress(text) ? text : null;
     }
 
     private bool IsAuthorized(HttpContext context)

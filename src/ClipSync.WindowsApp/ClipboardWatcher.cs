@@ -186,7 +186,7 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             // (e.g. a HEIF extension) that silently swallows even formats we'd
             // want to keep as real, named files. Explorer-pasteable and
             // correctly named beats being directly pasteable as an image.
-            var tempPath = Path.Combine(Path.GetTempPath(), fileName);
+            var tempPath = ReceivedFilePath(fileName);
             File.WriteAllBytes(tempPath, data);
 
             var dropList = new StringCollection { tempPath };
@@ -199,6 +199,9 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             _lastWritten = null;
         }
     }
+
+    /// <summary>Where a received file is written to be put on the clipboard.</summary>
+    internal static string ReceivedFilePath(string fileName) => Path.Combine(Path.GetTempPath(), fileName);
 
     internal static bool HasSameContent(ClipboardPayload read, ClipboardPayload written)
     {
