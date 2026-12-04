@@ -20,6 +20,12 @@ internal static class UpdateChecker
         if (current is null || current == UnstampedVersion)
             return null;
 
+        return await FetchLatestReleaseAsync() is { } latest && IsNewer(latest.Tag, current) ? latest : null;
+    }
+
+    /// <summary>The latest release, or null when GitHub can't be reached.</summary>
+    public static async Task<(string Tag, string Url)?> FetchLatestReleaseAsync()
+    {
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -32,7 +38,7 @@ internal static class UpdateChecker
             var tag = root.GetProperty("tag_name").GetString();
             var url = root.GetProperty("html_url").GetString();
 
-            return tag is not null && url is not null && IsNewer(tag, current) ? (tag, url) : null;
+            return tag is not null && url is not null ? (tag, url) : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
                                    or JsonException or KeyNotFoundException or InvalidOperationException)

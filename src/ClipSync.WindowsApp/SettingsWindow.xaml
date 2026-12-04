@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:local="clr-namespace:ClipSync.WindowsApp"
     Title="ClipSync の設定"
     Width="900"
     Height="700"
@@ -434,46 +435,58 @@
             <TabItem Header="このアプリについて">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,14,0">
-                        <TextBlock Style="{StaticResource GroupHeader}" Text="ClipSync" />
-                        <Border Style="{StaticResource SettingsGroup}">
-                            <StackPanel>
-                                <Border Style="{StaticResource SettingsRow}" BorderThickness="0">
-                                    <DockPanel>
-                                        <TextBlock x:Name="VersionText" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                                   AutomationProperties.Name="バージョン" />
-                                        <TextBlock Style="{StaticResource RowLabel}" Text="バージョン" />
-                                    </DockPanel>
+                        <Border Style="{StaticResource SettingsGroup}" Padding="24,28">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Image Width="96" Height="96" Source="Assets/ClipSync.ico"
+                                       RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="ClipSync のアイコン" />
+                                <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" FontSize="28" FontWeight="SemiBold" Text="ClipSync" />
+                                <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Opacity="0.72" TextAlignment="Center" TextWrapping="Wrap"
+                                           Text="Windows と iPhone の間でクリップボードをリアルタイムに同期します。" />
+                                <Border Margin="0,14,0,0" HorizontalAlignment="Center" Padding="12,4" CornerRadius="12"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <TextBlock>
+                                        <Run Text="バージョン" /> <Run x:Name="VersionText" FontWeight="SemiBold" />
+                                    </TextBlock>
                                 </Border>
+                                <StackPanel Margin="0,14,0,0" HorizontalAlignment="Center" Orientation="Horizontal">
+                                    <ui:Button x:Name="CheckUpdateButton" Appearance="Primary" MinWidth="140" Content="更新を確認"
+                                               Click="CheckUpdate_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="UpdateStatusText" Margin="0,8,0,0" HorizontalAlignment="Center" Opacity="0.72"
+                                           TextAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed" />
                             </StackPanel>
                         </Border>
+
                         <TextBlock Style="{StaticResource GroupHeader}" Text="iPhone のショートカット" />
-                        <Border Style="{StaticResource SettingsGroup}">
-                            <StackPanel>
-                                <Border Style="{StaticResource SettingsRow}" BorderThickness="0">
-                                    <DockPanel>
-                                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="リンクを開く" Click="OpenShortcutLink_Click" />
-                                        <StackPanel Style="{StaticResource RowText}">
-                                            <TextBlock TextWrapping="Wrap" Text="最新のショートカット" />
-                                            <TextBox x:Name="ShortcutLinkBox" Style="{x:Null}" IsReadOnly="True" BorderThickness="0"
-                                                     Background="Transparent" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                     Opacity="0.72" Margin="0,3,0,0" Padding="0" TextWrapping="Wrap"
-                                                     AutomationProperties.Name="ショートカットのリンク" />
-                                        </StackPanel>
-                                    </DockPanel>
+                        <Border Style="{StaticResource SettingsGroup}" Padding="18">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Padding="8" CornerRadius="8" Background="White" VerticalAlignment="Top">
+                                    <Image x:Name="ShortcutQrImage" Width="150" Height="150"
+                                           RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                           AutomationProperties.Name="最新のショートカットのリンクの QR コード" />
                                 </Border>
-                                <Border Style="{StaticResource SettingsRow}">
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource RowDescription}" Margin="0"
-                                                   Text="iPhone のカメラで読み取ると、ショートカットを追加するページが開きます。" />
-                                        <Border Margin="0,12,0,0" HorizontalAlignment="Left" Padding="8" CornerRadius="6" Background="White">
-                                            <Image x:Name="ShortcutQrImage" Width="180" Height="180"
-                                                   RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                                   AutomationProperties.Name="ショートカットのリンクの QR コード" />
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
+                                <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock FontWeight="SemiBold" Text="最新のショートカット" />
+                                    <TextBlock Style="{StaticResource RowDescription}"
+                                               Text="iPhone のカメラで QR コードを読み取るか、リンクを開いて「ショートカットを追加」をタップします。" />
+                                    <TextBox x:Name="ShortcutLinkBox" Style="{x:Null}" Margin="0,8,0,0" Padding="0" IsReadOnly="True"
+                                             BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Opacity="0.72"
+                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                             AutomationProperties.Name="最新のショートカットのリンク" />
+                                    <Button Margin="0,12,0,0" HorizontalAlignment="Left" Content="リンクを開く"
+                                            Tag="{x:Static local:PairingQrCode.ShortcutShareLink}" Click="OpenLink_Click" />
+                                </StackPanel>
+                            </DockPanel>
                         </Border>
+
+                        <UniformGrid Margin="0,0,0,20" Columns="3">
+                            <Button Margin="0,0,6,0" HorizontalAlignment="Stretch" Content="GitHub リポジトリ"
+                                    Tag="https://github.com/vaz1306011/ClipSync" Click="OpenLink_Click" />
+                            <Button Margin="3,0" HorizontalAlignment="Stretch" Content="リリース一覧"
+                                    Tag="https://github.com/vaz1306011/ClipSync/releases" Click="OpenLink_Click" />
+                            <Button Margin="6,0,0,0" HorizontalAlignment="Stretch" Content="問題を報告"
+                                    Tag="https://github.com/vaz1306011/ClipSync/issues" Click="OpenLink_Click" />
+                        </UniformGrid>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

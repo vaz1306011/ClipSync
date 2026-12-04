@@ -68,11 +68,52 @@ public partial class SettingsWindow : FluentWindow
         return informational?.Split('+')[0] ?? assembly.GetName().Version?.ToString(3) ?? "不明";
     }
 
-    private void OpenShortcutLink_Click(object sender, RoutedEventArgs e) =>
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PairingQrCode.ShortcutShareLink)
+    private void OpenLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string url })
+            OpenInBrowser(url);
+    }
+
+    private static void OpenInBrowser(string url) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        CheckUpdateButton.IsEnabled = false;
+        UpdateStatusText.Visibility = Visibility.Visible;
+        UpdateStatusText.Text = "確認しています…";
+        try
         {
-            UseShellExecute = true
-        });
+            if (current is null || current == UpdateChecker.UnstampedVersion)
+            {
+                UpdateStatusText.Text = "ローカルビルドのため、更新は確認できません。";
+                return;
+            }
+
+            if (await UpdateChecker.FetchLatestReleaseAsync() is not { } latest)
+            {
+                UpdateStatusText.Text = "更新を確認できませんでした。ネットワークの接続を確認してください。";
+                return;
+            }
+
+            if (!UpdateChecker.IsNewer(latest.Tag, current))
+            {
+                UpdateStatusText.Text = "最新のバージョンです。";
+                return;
+            }
+
+            UpdateStatusText.Text = $"新しいバージョン {latest.Tag} が公開されています。";
+            if (await ShowDialogAsync("新しいバージョンがあります",
+                    $"ClipSync {latest.Tag} が公開されています。ダウンロードページを開きますか？",
+                    "開く", "閉じる", defaultButton: ContentDialogButton.Primary) == ContentDialogResult.Primary)
+                OpenInBrowser(latest.Url);
+        }
+        finally
+        {
+            CheckUpdateButton.IsEnabled = true;
+        }
+    }
 
     private void UpdateConnectionStatus()
     {
