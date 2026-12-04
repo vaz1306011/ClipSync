@@ -366,7 +366,8 @@ internal sealed class ClipSyncServer
                 return;
             }
 
-            context.Response.ContentType = payload.MimeType ?? "application/octet-stream";
+            context.Response.ContentType = MimeTypes.ForDownload(
+                payload.FileName ?? string.Empty, payload.MimeType ?? "application/octet-stream");
 
             // The file name also tells iOS what the file is (by its extension)
             // when the Content-Type alone doesn't. Raw header values can't carry

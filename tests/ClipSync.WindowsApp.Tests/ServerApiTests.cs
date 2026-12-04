@@ -191,8 +191,10 @@ public sealed class ServerApiTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("main.py", "text/plain")]
-    [InlineData("Main.java", "text/plain")]
+    [InlineData("main.py", "application/octet-stream")]
+    [InlineData("Main.java", "application/octet-stream")]
+    [InlineData("data.csv", "application/octet-stream")]
+    [InlineData("notes.txt", "text/plain")]
     [InlineData("slides.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation")]
     public async Task Downloaded_file_is_typed_and_named_for_ios(string name, string mime)
     {
