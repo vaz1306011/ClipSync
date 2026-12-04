@@ -177,6 +177,10 @@ internal sealed class ClipSyncServer
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls($"http://{ListenHost}:{_config.Port}");
+        // Kestrel turns away request bodies over 30 MB by default, so larger
+        // files copied on the phone never arrived. The size limit is the user's
+        // FileLimitMb setting (0 = none), checked in POST /clipboard.
+        builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = null);
         builder.Logging.ClearProviders();
 
         var app = builder.Build();
