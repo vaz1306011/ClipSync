@@ -37,6 +37,10 @@ public partial class SettingsWindow : FluentWindow
         InitializeComponent();
         ShowValues(config);
         UpdateKeyDisplay();
+        VersionText.Text = AppVersionText();
+        ShortcutLinkBox.Text = PairingQrCode.ShortcutShareLink;
+        using (var qr = PairingQrCode.GenerateImage(PairingQrCode.ShortcutShareLink))
+            ShortcutQrImage.Source = QrCodeWindow.ToImageSource(qr);
         ThemePicker.SelectedIndex = (int)WindowTheme.Read(config);
         WindowTheme.Track(this, () => SelectedTheme);
         ThemePicker.SelectionChanged += ThemePicker_SelectionChanged;
@@ -51,6 +55,64 @@ public partial class SettingsWindow : FluentWindow
         _connectionTimer.Tick += (_, _) => UpdateConnectionStatus();
         _connectionTimer.Start();
         Closed += (_, _) => _connectionTimer.Stop();
+    }
+
+    /// <summary>The release version (stamped with -p:Version), without the build's commit hash.</summary>
+    private static string AppVersionText()
+    {
+        var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+        if (assembly.GetName().Version == UpdateChecker.UnstampedVersion)
+            return "ローカルビルド";
+        var informational = System.Reflection.CustomAttributeExtensions
+            .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion;
+        return informational?.Split('+')[0] ?? assembly.GetName().Version?.ToString(3) ?? "不明";
+    }
+
+    private void OpenLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string url })
+            OpenInBrowser(url);
+    }
+
+    private static void OpenInBrowser(string url) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        CheckUpdateButton.IsEnabled = false;
+        UpdateStatusText.Visibility = Visibility.Visible;
+        UpdateStatusText.Text = "確認しています…";
+        try
+        {
+            if (current is null || current == UpdateChecker.UnstampedVersion)
+            {
+                UpdateStatusText.Text = "ローカルビルドのため、更新は確認できません。";
+                return;
+            }
+
+            if (await UpdateChecker.FetchLatestReleaseAsync() is not { } latest)
+            {
+                UpdateStatusText.Text = "更新を確認できませんでした。ネットワークの接続を確認してください。";
+                return;
+            }
+
+            if (!UpdateChecker.IsNewer(latest.Tag, current))
+            {
+                UpdateStatusText.Text = "最新のバージョンです。";
+                return;
+            }
+
+            UpdateStatusText.Text = $"新しいバージョン {latest.Tag} が公開されています。";
+            if (await ShowDialogAsync("新しいバージョンがあります",
+                    $"ClipSync {latest.Tag} が公開されています。ダウンロードページを開きますか？",
+                    "開く", "閉じる", defaultButton: ContentDialogButton.Primary) == ContentDialogResult.Primary)
+                OpenInBrowser(latest.Url);
+        }
+        finally
+        {
+            CheckUpdateButton.IsEnabled = true;
+        }
     }
 
     private void UpdateConnectionStatus()

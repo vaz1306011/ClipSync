@@ -6,6 +6,12 @@ namespace ClipSync.WindowsApp;
 internal static class PairingQrCode
 {
     /// <summary>
+    /// The iCloud link of the latest iPhone shortcut, shown in the settings window's
+    /// about page. Keep it the same as the README's link (check_shortcut.py checks).
+    /// </summary>
+    public const string ShortcutShareLink = "https://www.icloud.com/shortcuts/0c43875a5bbd456ab1e731990c5feacf";
+
+    /// <summary>
     /// The Shortcuts setup shortcut scans this once: "Get Dictionary from Input"
     /// on the scanned text, then "Get Value for" url / key.
     /// </summary>

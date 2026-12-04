@@ -163,6 +163,14 @@ def main():
     elif set(qr_ids) != {link_ids[0]}:
         fail(None, f'README.md: the QR code opens {", ".join(sorted(set(qr_ids)))}, the link is {link_ids[0]}')
 
+    # 7. The settings window's about page shows the same share link as the README.
+    app_source = (SERVER.parent / 'PairingQrCode.cs').read_text(encoding='utf-8')
+    app_link = re.search(r'ShortcutShareLink = "https://www\.icloud\.com/shortcuts/([0-9a-f]{32})"', app_source)
+    if not app_link:
+        fail(None, 'PairingQrCode.cs has no ShortcutShareLink')
+    elif link_ids and app_link.group(1) != link_ids[0]:
+        fail(None, f'PairingQrCode.ShortcutShareLink is {app_link.group(1)}, the README link is {link_ids[0]}')
+
     if problems:
         print(f'{SHORTCUT.name}: {len(problems)} problem(s)')
         for problem in problems:

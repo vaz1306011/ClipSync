@@ -18,7 +18,7 @@ public partial class QrCodeWindow : FluentWindow
         QrImage.Source = ToImageSource(qrImage);
     }
 
-    private static BitmapImage ToImageSource(Bitmap bitmap)
+    internal static BitmapImage ToImageSource(Bitmap bitmap)
     {
         using var stream = new MemoryStream();
         bitmap.Save(stream, ImageFormat.Png);
