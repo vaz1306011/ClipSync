@@ -190,6 +190,29 @@ public sealed class ServerApiTests : IAsyncLifetime
         Assert.Equal("application/pdf", meta.GetProperty("mimeType").GetString());
     }
 
+    [Theory]
+    [InlineData("main.py", "text/plain")]
+    [InlineData("Main.java", "text/plain")]
+    [InlineData("slides.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation")]
+    public async Task Downloaded_file_is_typed_and_named_for_ios(string name, string mime)
+    {
+        await UploadFile("x"u8.ToArray(), ("X-Extension", Path.GetExtension(name)[1..]), ("X-File-Name", name));
+
+        var data = await _http.SendAsync(Request(HttpMethod.Get, "/clipboard/data"));
+        Assert.Equal(mime, data.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(name, data.Content.Headers.ContentDisposition!.FileName!.Trim('"'));
+    }
+
+    [Fact]
+    public async Task Downloaded_file_with_a_non_ascii_name_keeps_it_in_filename_star()
+    {
+        await UploadFile("x"u8.ToArray(), ("X-Extension", "py"), ("X-File-Name", Uri.EscapeDataString("資料.py")));
+
+        var data = await _http.SendAsync(Request(HttpMethod.Get, "/clipboard/data"));
+        Assert.Equal(HttpStatusCode.OK, data.StatusCode);
+        Assert.Equal("資料.py", data.Content.Headers.ContentDisposition!.FileNameStar);
+    }
+
     [Fact]
     public async Task Copied_file_without_a_name_is_called_clipboard()
     {

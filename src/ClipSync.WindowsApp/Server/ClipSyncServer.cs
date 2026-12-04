@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Net.Http.Headers;
 
 namespace ClipSync.WindowsApp.Server;
 
@@ -37,25 +38,6 @@ internal sealed class ClipSyncServer
     /// shortcut's version whenever the two sides change in step.
     /// </summary>
     public const int MinShortcutVersion = 1;
-
-    // The sender only tells us the file extension (locale-proof — Shortcuts'
-    // human-readable "type" names get translated, extensions never do); we
-    // build the actual file name and guess a MIME type from it here.
-    private static readonly Dictionary<string, string> MimeTypesByExtension = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["heic"] = "image/heic",
-        ["png"] = "image/png",
-        ["jpg"] = "image/jpeg",
-        ["jpeg"] = "image/jpeg",
-        ["gif"] = "image/gif",
-        ["pdf"] = "application/pdf",
-        ["txt"] = "text/plain",
-        ["zip"] = "application/zip",
-        ["doc"] = "application/msword",
-        ["docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        ["xls"] = "application/vnd.ms-excel",
-        ["xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    };
 
     private volatile AppConfig _config;
 
@@ -289,9 +271,7 @@ internal sealed class ClipSyncServer
                 var fileName = providedName.Length > 0
                     ? providedName
                     : extension.Length > 0 ? $"clipboard.{extension}" : "clipboard";
-                var mimeType = extension.Length > 0 && MimeTypesByExtension.TryGetValue(extension, out var mime)
-                    ? mime
-                    : "application/octet-stream";
+                var mimeType = MimeTypes.FromExtension(extension);
 
                 payload = ClipboardPayload.ForFile(fileName, mimeType, bytes);
             }
@@ -388,11 +368,17 @@ internal sealed class ClipSyncServer
 
             context.Response.ContentType = payload.MimeType ?? "application/octet-stream";
 
-            // fileName is NOT echoed back as a header here — clients read it from
-            // the JSON /clipboard/meta response instead. Raw HTTP header values
-            // can't carry non-ASCII text, and Windows file names often do
-            // (e.g. a Japanese-locale default like "新規 文字文件.txt"), which
-            // would otherwise crash this response while writing headers.
+            // The file name also tells iOS what the file is (by its extension)
+            // when the Content-Type alone doesn't. Raw header values can't carry
+            // non-ASCII text, and Windows file names often do (e.g. "新規 文字文件.txt"),
+            // so SetHttpFileName writes an ASCII fallback plus an RFC 5987
+            // filename* with the real name.
+            if (!string.IsNullOrEmpty(payload.FileName))
+            {
+                var disposition = new ContentDispositionHeaderValue("attachment");
+                disposition.SetHttpFileName(payload.FileName);
+                context.Response.Headers.ContentDisposition = disposition.ToString();
+            }
             await context.Response.Body.WriteAsync(payload.Data ?? []);
         });
 

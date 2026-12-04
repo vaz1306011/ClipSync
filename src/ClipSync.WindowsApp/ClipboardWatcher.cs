@@ -15,23 +15,6 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
     private const int WM_CLIPBOARDUPDATE = 0x031D;
     private static readonly IntPtr HWND_MESSAGE = new(-3);
 
-    private static readonly Dictionary<string, string> MimeTypesByExtension = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [".heic"] = "image/heic",
-        [".png"] = "image/png",
-        [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg",
-        [".gif"] = "image/gif",
-        [".bmp"] = "image/bmp",
-        [".pdf"] = "application/pdf",
-        [".txt"] = "text/plain",
-        [".zip"] = "application/zip",
-        [".doc"] = "application/msword",
-        [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        [".xls"] = "application/vnd.ms-excel",
-        [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    };
-
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool AddClipboardFormatListener(IntPtr hwnd);
 
@@ -123,7 +106,7 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             }
 
             var fileName = Path.GetFileName(path);
-            var mimeType = MimeTypesByExtension.GetValueOrDefault(Path.GetExtension(path), "application/octet-stream");
+            var mimeType = MimeTypes.FromFileName(path);
             bool isImage = mimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
             if (config.IgnoreLocalFiles || !(isImage ? config.SyncImages : config.SyncFiles)
                 || (config.FileLimitMb > 0 && new FileInfo(path).Length > config.FileLimitMb * 1024L * 1024L))
