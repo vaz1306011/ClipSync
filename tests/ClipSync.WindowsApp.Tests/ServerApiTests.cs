@@ -216,6 +216,15 @@ public sealed class ServerApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task File_over_kestrels_default_30_mb_limit_is_accepted()
+    {
+        var response = await UploadFile(new byte[40 * 1024 * 1024], ("X-Extension", "abc"));
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("clipboard.abc", (await Meta()).GetProperty("fileName").GetString());
+    }
+
+    [Fact]
     public async Task Copied_file_without_a_name_is_called_clipboard()
     {
         await UploadFile([1, 2, 3], ("X-Extension", "zip"));
