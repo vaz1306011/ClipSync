@@ -192,9 +192,14 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             return false;
 
         // The clipboard may hand text back with CRLF line endings.
-        return read.Type == ClipboardContentType.Text
-            ? (read.Text ?? string.Empty).ReplaceLineEndings() == (written.Text ?? string.Empty).ReplaceLineEndings()
-            : (read.Data ?? []).AsSpan().SequenceEqual(written.Data ?? []);
+        if (read.Type == ClipboardContentType.Text)
+            return (read.Text ?? string.Empty).ReplaceLineEndings() == (written.Text ?? string.Empty).ReplaceLineEndings();
+
+        // A file we wrote reads back under the name we wrote it with. The same
+        // bytes under another name (the received file copied after a rename)
+        // are the user's own copy and have to sync.
+        return string.Equals(read.FileName, written.FileName ?? "file", StringComparison.OrdinalIgnoreCase)
+            && (read.Data ?? []).AsSpan().SequenceEqual(written.Data ?? []);
     }
 
     public void Dispose()

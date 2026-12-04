@@ -18,10 +18,16 @@ public class EchoGuardTests
             ClipboardPayload.ForText("a"), ClipboardPayload.ForText("b")));
 
     [Fact]
-    public void Same_file_bytes_are_the_same_whatever_the_name() =>
+    public void Same_file_bytes_and_name_are_the_same() =>
         Assert.True(ClipboardWatcher.HasSameContent(
             ClipboardPayload.ForFile("a.png", "image/png", [1, 2, 3]),
-            ClipboardPayload.ForFile("b.png", "image/png", [1, 2, 3])));
+            ClipboardPayload.ForFile("a.png", "image/png", [1, 2, 3])));
+
+    [Fact]
+    public void Same_file_bytes_under_another_name_are_not_the_same() =>
+        Assert.False(ClipboardWatcher.HasSameContent(
+            ClipboardPayload.ForFile("a.aaa", "application/octet-stream", [1, 2, 3]),
+            ClipboardPayload.ForFile("a.abc", "application/octet-stream", [1, 2, 3])));
 
     [Fact]
     public void Text_and_file_are_never_the_same() =>
