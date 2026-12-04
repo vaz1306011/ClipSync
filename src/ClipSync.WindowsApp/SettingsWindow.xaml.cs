@@ -37,6 +37,10 @@ public partial class SettingsWindow : FluentWindow
         InitializeComponent();
         ShowValues(config);
         UpdateKeyDisplay();
+        VersionText.Text = AppVersionText();
+        ShortcutLinkBox.Text = PairingQrCode.ShortcutShareLink;
+        using (var qr = PairingQrCode.GenerateImage(PairingQrCode.ShortcutShareLink))
+            ShortcutQrImage.Source = QrCodeWindow.ToImageSource(qr);
         ThemePicker.SelectedIndex = (int)WindowTheme.Read(config);
         WindowTheme.Track(this, () => SelectedTheme);
         ThemePicker.SelectionChanged += ThemePicker_SelectionChanged;
@@ -52,6 +56,23 @@ public partial class SettingsWindow : FluentWindow
         _connectionTimer.Start();
         Closed += (_, _) => _connectionTimer.Stop();
     }
+
+    /// <summary>The release version (stamped with -p:Version), without the build's commit hash.</summary>
+    private static string AppVersionText()
+    {
+        var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+        if (assembly.GetName().Version == UpdateChecker.UnstampedVersion)
+            return "ローカルビルド";
+        var informational = System.Reflection.CustomAttributeExtensions
+            .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion;
+        return informational?.Split('+')[0] ?? assembly.GetName().Version?.ToString(3) ?? "不明";
+    }
+
+    private void OpenShortcutLink_Click(object sender, RoutedEventArgs e) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PairingQrCode.ShortcutShareLink)
+        {
+            UseShellExecute = true
+        });
 
     private void UpdateConnectionStatus()
     {

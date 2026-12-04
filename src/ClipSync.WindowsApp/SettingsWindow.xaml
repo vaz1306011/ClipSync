@@ -430,6 +430,53 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+
+            <TabItem Header="このアプリについて">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Style="{StaticResource GroupHeader}" Text="ClipSync" />
+                        <Border Style="{StaticResource SettingsGroup}">
+                            <StackPanel>
+                                <Border Style="{StaticResource SettingsRow}" BorderThickness="0">
+                                    <DockPanel>
+                                        <TextBlock x:Name="VersionText" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                   AutomationProperties.Name="バージョン" />
+                                        <TextBlock Style="{StaticResource RowLabel}" Text="バージョン" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Style="{StaticResource GroupHeader}" Text="iPhone のショートカット" />
+                        <Border Style="{StaticResource SettingsGroup}">
+                            <StackPanel>
+                                <Border Style="{StaticResource SettingsRow}" BorderThickness="0">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="リンクを開く" Click="OpenShortcutLink_Click" />
+                                        <StackPanel Style="{StaticResource RowText}">
+                                            <TextBlock TextWrapping="Wrap" Text="最新のショートカット" />
+                                            <TextBox x:Name="ShortcutLinkBox" Style="{x:Null}" IsReadOnly="True" BorderThickness="0"
+                                                     Background="Transparent" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                     Opacity="0.72" Margin="0,3,0,0" Padding="0" TextWrapping="Wrap"
+                                                     AutomationProperties.Name="ショートカットのリンク" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource SettingsRow}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource RowDescription}" Margin="0"
+                                                   Text="iPhone のカメラで読み取ると、ショートカットを追加するページが開きます。" />
+                                        <Border Margin="0,12,0,0" HorizontalAlignment="Left" Padding="8" CornerRadius="6" Background="White">
+                                            <Image x:Name="ShortcutQrImage" Width="180" Height="180"
+                                                   RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                                   AutomationProperties.Name="ショートカットのリンクの QR コード" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
 
         <Border Grid.Row="2" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="20,14,24,18">
