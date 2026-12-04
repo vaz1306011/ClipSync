@@ -20,18 +20,6 @@ internal static class MimeTypes
         map[".heic"] = "image/heic";
         map[".heif"] = "image/heif";
 
-        // Source code and other plain-text formats the built-in list misses or
-        // maps to something iOS doesn't treat as text.
-        foreach (var extension in new[]
-                 {
-                     ".py", ".java", ".kt", ".kts", ".c", ".h", ".cpp", ".hpp", ".cc", ".cs", ".go", ".rs",
-                     ".swift", ".m", ".rb", ".php", ".pl", ".lua", ".r", ".scala", ".dart", ".ts", ".tsx",
-                     ".jsx", ".vue", ".sql", ".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd", ".ini", ".cfg",
-                     ".conf", ".toml", ".yaml", ".yml", ".md", ".log", ".gradle", ".properties", ".csproj",
-                     ".sln", ".slnx", ".gitignore", ".env"
-                 })
-            map[extension] = "text/plain";
-
         return provider;
     }
 
@@ -46,4 +34,25 @@ internal static class MimeTypes
     }
 
     public static string FromFileName(string fileName) => FromExtension(Path.GetExtension(fileName));
+
+    /// <summary>
+    /// The Content-Type to send a file to iOS with. Shortcuts turns anything
+    /// text-like (source code, csv, html, json, xml...) into plain text and
+    /// drops its name, so a copied .java pastes on the phone as a nameless
+    /// .txt. Sent as a generic blob instead, iOS keeps it a file and types it
+    /// from the name in Content-Disposition. Only .txt stays text, as before.
+    /// </summary>
+    public static string ForDownload(string fileName, string mimeType)
+    {
+        if (Path.GetExtension(fileName).Equals(".txt", StringComparison.OrdinalIgnoreCase))
+            return mimeType;
+
+        var textLike = mimeType.StartsWith("text/", StringComparison.OrdinalIgnoreCase)
+            || mimeType.EndsWith("/json", StringComparison.OrdinalIgnoreCase)
+            || mimeType.EndsWith("+json", StringComparison.OrdinalIgnoreCase)
+            || mimeType.EndsWith("/xml", StringComparison.OrdinalIgnoreCase)
+            || mimeType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) && !mimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+
+        return textLike ? "application/octet-stream" : mimeType;
+    }
 }
