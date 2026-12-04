@@ -1,6 +1,8 @@
 # 捷徑端（iPhone Shortcuts）
 
 ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v.3.2.3**（捷徑內的版本 `shortcutVersion` = 1），共 **326 個動作**。
+
+此處的本機版本已在分享表單的上傳（74、89、94）加上 `X-ClipSync-Share: 1`，需從捷徑 App 重新發布才會套用至 iCloud 分享連結。
 本文件是從實際捷徑檔解析出來的，動作編號與捷徑 App 裡由上到下的順序一致（註解也算一個動作）。
 
 - 分享連結：https://www.icloud.com/shortcuts/4baf19eea8164e9da471c6d11fa74959（README.md「iPhone」段落）
@@ -106,7 +108,7 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 71 | └ 取得詳細資料 | `sharedItem` 的「名稱」（不含副檔名） |
 | 72 | └ 設定變數 | `sharedName` |
 | 73 | └ 如果（符合**任一**） | `sharedExtension` **是** `txt`，或**沒有任何值** → 視為文字（與主迴圈 236 相同的判斷） |
-| 74 | └└ 取得 URL 內容 | `POST {url}/clipboard`，body = `sharedItem`，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: text` |
+| 74 | └└ 取得 URL 內容 | `POST {url}/clipboard`，body = `sharedItem`，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: text`、`X-ClipSync-Share: 1` |
 | 75 | └└ 設定變數 | `shareResult` = 74 的 URL 內容 |
 | 76 | └ 否則 | （檔案） |
 | 77 | └└ 註解 | `only a web page is turned into its address; an image would fail to become a URL` |
@@ -121,12 +123,12 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 86 | └└ 註解 | `a web page or link: send its address as text` |
 | 87 | └└ 如果 | `isWebLink` **是** `yes`（網頁 → 送網址文字；其他 → 當檔案送） |
 | 88 | └└└ 文字 | `sharedItem` 轉成的 URL |
-| 89 | └└└ 取得 URL 內容 | `POST {url}/clipboard`，body = 88 的文字，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: text` |
+| 89 | └└└ 取得 URL 內容 | `POST {url}/clipboard`，body = 88 的文字，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: text`、`X-ClipSync-Share: 1` |
 | 90 | └└└ 設定變數 | `shareResult` = 89 的 URL 內容 |
 | 91 | └└ 否則 | （不是網頁：照片、檔案等當檔案送） |
 | 92 | └└└ 文字 | `{sharedName}.{sharedExtension}` |
 | 93 | └└└ URL 編碼 | 92 的文字（header 只能放 ASCII，日文等檔名要編碼） |
-| 94 | └└└ 取得 URL 內容 | `POST {url}/clipboard`，body = `sharedItem`，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: file`、`X-Extension: {sharedExtension}`、`X-File-Name: {93}` |
+| 94 | └└└ 取得 URL 內容 | `POST {url}/clipboard`，body = `sharedItem`，headers：`X-ClipSync-Key: {key}`、`X-Content-Type: file`、`X-Extension: {sharedExtension}`、`X-File-Name: {93}`、`X-ClipSync-Share: 1` |
 | 95 | └└└ 設定變數 | `shareResult` = 94 的 URL 內容 |
 | 96 | └└ 結束如果 | |
 | 97 | └ 結束如果 | |
