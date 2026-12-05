@@ -180,6 +180,16 @@ public sealed class ServerApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Share_header_other_than_1_does_not_announce()
+    {
+        await _http.SendAsync(WithBody(Request(HttpMethod.Post, "/clipboard"), "https://example.com/page"u8.ToArray(),
+            ("X-Content-Type", "text"), ("X-ClipSync-Share", "0")));
+
+        Assert.Single(_received);
+        Assert.Empty(_shared);
+    }
+
+    [Fact]
     public async Task Shared_file_keeps_its_percent_encoded_name()
     {
         await UploadFile("%PDF"u8.ToArray(), ("X-Extension", "pdf"), ("X-File-Name", Uri.EscapeDataString("日本語の資料.pdf")));
