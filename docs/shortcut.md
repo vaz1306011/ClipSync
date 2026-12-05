@@ -2,8 +2,9 @@
 
 ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v.3.2.3**（捷徑內的版本 `shortcutVersion` = 1），共 **326 個動作**。
 
-此處的本機版本已在分享表單的上傳（74、89、94）加上 `X-ClipSync-Share: 1`，需從捷徑 App 重新發布才會套用至 iCloud 分享連結。
 本文件是從實際捷徑檔解析出來的，動作編號與捷徑 App 裡由上到下的順序一致（註解也算一個動作）。
+
+> 尚未發布：`ClipSync.shortcut` 已在分享表單的上傳（74、89、94）加上 `X-ClipSync-Share: 1`，但下面的分享連結仍是舊版。從捷徑 App 重新發布後，依「更新捷徑後」的步驟換掉連結並刪除這段。
 
 - 分享連結：https://www.icloud.com/shortcuts/4baf19eea8164e9da471c6d11fa74959（README.md「iPhone」段落）
 - 原始檔：[ClipSync.shortcut](ClipSync.shortcut)（未簽章 binary plist，由上面連結的 `shortcut` 欄位下載）
@@ -317,6 +318,7 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 內容種類 header | `X-Content-Type: text`／`file`（74、89、94、238、253） | `ClipSyncServer.ContentTypeHeader`（只有 `"file"` 走檔案，其他都當文字） | 74、89、94、238、253 |
 | 副檔名 header | `X-Extension`（94、253） | `ClipSyncServer.ExtensionHeader`；決定 MIME（`MimeTypesByExtension`）與檔名 `clipboard.<副檔名>`（沒送時改用檔名的副檔名） | 94、253 |
 | 檔名 header | 只有分享表單（94）送 `X-File-Name`，值經 URL 編碼（93）；主迴圈 253 沒有送（iOS 剪貼簿不保留檔名） | `ClipSyncServer.FileNameHeader`；`DecodeFileName` 解碼並只留最後一段路徑，有值才覆蓋預設檔名 | 93、94 |
+| 分享 header | 只有分享表單（74、89、94）送 `X-ClipSync-Share: 1`；主迴圈 238、253 不送（`check_shortcut.py` 檢查） | `ClipSyncServer.ShareHeader`；`IsSharedItem` 據此對檔案與網址跳通知（沒送時，有 `X-File-Name` 的檔案也會通知） | 74、89、94 |
 | meta 欄位名 | 讀 `updatedAt`、`type`、`fileName`（209/242/257/295、297、299） | `ClipboardMetaDto` | 295、297、299 的鍵名 |
 | meta `type` 值 | 與 `"file"` 比較（304） | `ToMetaDto`（只會是 `"file"` 或 `"text"`） | 304 |
 | 端點路徑 | `/clipboard/meta`、`/clipboard`、`/clipboard/data`、`/otp` | `MapGet`／`MapPost` | 74、89、94、135、238、253、265、303、322 |
