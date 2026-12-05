@@ -318,7 +318,7 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 內容種類 header | `X-Content-Type: text`／`file`（74、89、94、238、253） | `ClipSyncServer.ContentTypeHeader`（只有 `"file"` 走檔案，其他都當文字） | 74、89、94、238、253 |
 | 副檔名 header | `X-Extension`（94、253） | `ClipSyncServer.ExtensionHeader`；決定 MIME（`MimeTypesByExtension`）與檔名 `clipboard.<副檔名>`（沒送時改用檔名的副檔名） | 94、253 |
 | 檔名 header | 只有分享表單（94）送 `X-File-Name`，值經 URL 編碼（93）；主迴圈 253 沒有送（iOS 剪貼簿不保留檔名） | `ClipSyncServer.FileNameHeader`；`DecodeFileName` 解碼並只留最後一段路徑，有值才覆蓋預設檔名 | 93、94 |
-| 分享 header | 只有分享表單（74、89、94）送 `X-ClipSync-Share: 1`；主迴圈 238、253 不送（`check_shortcut.py` 檢查） | `ClipSyncServer.ShareHeader`；`IsSharedItem` 據此對檔案與網址跳通知（沒送時，有 `X-File-Name` 的檔案也會通知） | 74、89、94 |
+| 分享 header | 只有分享表單（74、89、94）送 `X-ClipSync-Share: 1`；主迴圈 238、253 不送（`check_shortcut.py` 檢查） | `ClipSyncServer.ShareHeader`；`IsSharedItem` 據此對檔案與網址跳通知（沒送時，有 `X-File-Name` 的檔案也會通知）；一般文字（含以文字送出的 `.txt`）即使有這個 header 也不通知 | 74、89、94 |
 | meta 欄位名 | 讀 `updatedAt`、`type`、`fileName`（209/242/257/295、297、299） | `ClipboardMetaDto` | 295、297、299 的鍵名 |
 | meta `type` 值 | 與 `"file"` 比較（304） | `ToMetaDto`（只會是 `"file"` 或 `"text"`） | 304 |
 | 端點路徑 | `/clipboard/meta`、`/clipboard`、`/clipboard/data`、`/otp` | `MapGet`／`MapPost` | 74、89、94、135、238、253、265、303、322 |
