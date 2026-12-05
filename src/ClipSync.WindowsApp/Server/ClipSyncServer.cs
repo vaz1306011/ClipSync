@@ -482,7 +482,7 @@ internal sealed class ClipSyncServer
     // still give away a shared file, as only the share sheet sends a file name.
     private static bool IsSharedItem(HttpRequest request, ClipboardPayload payload)
     {
-        var marked = request.Headers.ContainsKey(ShareHeader)
+        var marked = request.Headers[ShareHeader] == "1"
             || (request.Headers[ContentTypeHeader] == "file" && request.Headers[FileNameHeader].ToString().Length > 0);
 
         return marked && (payload.Type == ClipboardContentType.File || IsWebAddress(payload.Text));
