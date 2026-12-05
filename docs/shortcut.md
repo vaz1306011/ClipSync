@@ -1,12 +1,10 @@
 # 捷徑端（iPhone Shortcuts）
 
-ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v.3.2.3**（捷徑內的版本 `shortcutVersion` = 1），共 **326 個動作**。
+ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v.3.2.4**（捷徑內的版本 `shortcutVersion` = 1），共 **326 個動作**。
 
 本文件是從實際捷徑檔解析出來的，動作編號與捷徑 App 裡由上到下的順序一致（註解也算一個動作）。
 
-> 尚未發布：`ClipSync.shortcut` 已在分享表單的上傳（74、89、94）加上 `X-ClipSync-Share: 1`，但下面的分享連結仍是舊版。從捷徑 App 重新發布後，依「更新捷徑後」的步驟換掉連結並刪除這段。
-
-- 分享連結：https://www.icloud.com/shortcuts/4baf19eea8164e9da471c6d11fa74959（README.md「iPhone」段落）
+- 分享連結：https://www.icloud.com/shortcuts/3d9a38ecaf314723ba7f662fa765accd（README.md「iPhone」段落）
 - 原始檔：[ClipSync.shortcut](ClipSync.shortcut)（未簽章 binary plist，由上面連結的 `shortcut` 欄位下載）
 - 重新解析：`python scripts/dump_shortcut.py docs/ClipSync.shortcut`
 - 更新捷徑後：重新下載檔案、覆蓋 `ClipSync.shortcut`、重跑解析與 `python scripts/check_shortcut.py`，並更新本文件與 README 的連結（文字連結和 QuickChart 的 QR code 網址兩處，`check_shortcut.py` 會檢查兩處是否一致）。
@@ -344,7 +342,8 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 
 | 日期 | commit | 連結 ID | 備註 |
 |---|---|---|---|
-| 2026-12-04 | — | `4baf19eea8164e9da471c6d11fa74959` | 目前版本 ClipSync v.3.2.3：「我的iPhone」的位置（6、7、121、159、184、289）從裝置專屬的絕對路徑改成「On My iPhone」（LocalStorage），不再依賴原本那台 iPhone 的 App Group 路徑 |
+| 2026-12-06 | — | `3d9a38ecaf314723ba7f662fa765accd` | 目前版本 ClipSync v.3.2.4：分享表單的上傳（74、89、94）加上 `X-ClipSync-Share: 1`，Windows 端據此對分享的網址與檔案跳通知（`shortcutVersion` 維持 1，舊版仍可使用，只是分享網址時不通知） |
+| 2026-12-04 | — | `4baf19eea8164e9da471c6d11fa74959` | ClipSync v.3.2.3：「我的iPhone」的位置（6、7、121、159、184、289）從裝置專屬的絕對路徑改成「On My iPhone」（LocalStorage），不再依賴原本那台 iPhone 的 App Group 路徑 |
 | 2026-12-02 | — | `0c43875a5bbd456ab1e731990c5feacf` | ClipSync v3.2.2：從 Safari 拷貝的網址（網址列、拷貝連結）在同步迴圈裡改成以文字送出，不再變成 html 檔（223–234） |
 | 2026-12-02 | — | `dd28baaf068d498389f317f5065c1667` | ClipSync v3.2.1：設定檔改成先轉成辭典再儲存（121、159、184、289 前），修正 v3.2.0 把設定存成 `clipsync-config.json.txt`、每次啟動都要求掃 QR 的問題 |
 | 2026-12-02 | — | `8f6f71a43ce543b189f51c8570ce1f77` | ClipSync v3.2.0（`shortcutVersion` 1；同內容先以名稱 ClipSync 發布過 `26b2358ab12e4d9bad54d2317acd2a61`，已改名重發）：上傳後記下回應的 `updatedAt`，不再把自己上傳的內容下載回來（240–245、255–260）；可從分享表單傳送單一項目並保留檔名（65–133）；修正 296 誤接 `fileName` 的引用；Safari 網頁與網址改為以文字送出網址（86–91）；金鑰不符時清空設定檔並通知重新配對，連線成功時通知開始同步（98–124、136–206、266–292）；啟動時比對捷徑版本，太舊時從 README 取出共享連結直接開啟，Windows 端太舊時通知（2–4、186–205）；移除 GET 動作殘留的請求本文，避免複製照片後被 iOS 以分享太多照片為由停止；分享時只把 html（Safari 網頁）轉成網址，避免影像轉 URL 失敗（77–85）；連線資料改成依 Wi-Fi 名稱分組儲存，換到沒有資料的網路時連線前就提示，新增的資料在連線成功後才寫入（5–64、163–185），金鑰不符時只刪除目前那一組 |
