@@ -107,10 +107,14 @@ def main():
     routes = set(re.findall(r'Map(?:Get|Post)\("([^"]+)"', source))
     known_headers = set(re.findall(r'const string \w+Header = "([^"]+)"', source))
     auth = re.search(r'const string AuthHeader = "([^"]+)"', source).group(1)
-    share = re.search(r'const string ShareHeader = "([^"]+)"', source).group(1)
-    share_group = next((params(actions[i + 1]).get('GroupingIdentifier')
-                        for i, a in enumerate(actions[:-1])
-                        if params(a).get('WFCommentActionText') == 'share sheet: send the shared item once and stop'), None)
+    share = re.search(r'const string ShareHeader = "([^"]+)"', source)
+    share = share and share.group(1)
+    if not share:
+        fail(None, 'the server has no ShareHeader')
+    # The share sheet branch is the if that tests the shortcut's input.
+    share_group = next((params(a).get('GroupingIdentifier') for a in actions
+                        if ident(a) == 'conditional' and params(a).get('WFControlFlowMode') == 0
+                        and 'ExtensionInput' in str(params(a).get('WFInput'))), None)
     if not share_group:
         fail(None, 'share sheet branch not found')
     in_share_branch = False
@@ -132,7 +136,7 @@ def main():
         if path not in routes:
             fail(i, f'{method} {path}: the server has no such route ({", ".join(sorted(routes))})')
         sent = headers(a)
-        if method == 'POST' and path == '/clipboard':
+        if share and share_group and method == 'POST' and path == '/clipboard':
             if in_share_branch and sent.get(share) != '1':
                 fail(i, f'share sheet upload does not send {share}: 1')
             elif not in_share_branch and share in sent:
