@@ -22,7 +22,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private Task _serverStart;
     private SettingsWindow? _settingsWindow;
     private QrCodeWindow? _qrCodeWindow;
+    private bool _showSettingsAfterQr;
     private bool _exitRequested;
+    private bool _exitInProgress;
     private ClipboardStore _store;
     private PushNotificationService _pushService;
     private ClipSyncServer _server;
@@ -150,8 +152,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private void ShowSettings()
     {
+        if (_exitRequested)
+            return;
+
         if (_settingsWindow is not null)
         {
+            if (_settingsWindow.WindowState == System.Windows.WindowState.Minimized)
+                _settingsWindow.WindowState = System.Windows.WindowState.Normal;
             _settingsWindow.Activate();
             return;
         }
@@ -177,6 +184,56 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (_exitRequested)
             ExitApplication();
     }
+
+    internal Task<LaunchReply> GetLaunchReplyAsync(bool isNewer, CancellationToken cancellationToken)
+    {
+        var reply = new TaskCompletionSource<LaunchReply>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _uiContext.Post(_ =>
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
+            if (_exitRequested)
+                reply.SetResult(LaunchReply.WaitForExit);
+            else if (!isNewer)
+                reply.SetResult(LaunchReply.OpenSettings);
+            else if (_settingsWindow is { HasPendingWork: true })
+                reply.SetResult(LaunchReply.SettingsBusy);
+            else
+                reply.SetResult(LaunchReply.WaitForExit);
+        }, null);
+        return reply.Task.WaitAsync(cancellationToken);
+    }
+
+    internal void ApplyLaunchReply(LaunchReply reply) => _uiContext.Post(_ =>
+    {
+        if (_exitRequested)
+            return;
+
+        switch (reply)
+        {
+            case LaunchReply.WaitForExit:
+                if (_settingsWindow is { HasPendingWork: true })
+                    ShowSettings();
+                else
+                    ExitApplication();
+                break;
+            case LaunchReply.OpenSettings:
+                if (_qrCodeWindow is null)
+                {
+                    ShowSettings();
+                }
+                else
+                {
+                    _showSettingsAfterQr = true;
+                    _qrCodeWindow.Close();
+                }
+                break;
+            case LaunchReply.SettingsBusy:
+                ShowSettings();
+                break;
+        }
+    }, null);
 
     // Reads the fields on every call: applying settings may replace the server.
     private ConnectionStatus GetConnectionStatus() =>
@@ -527,6 +584,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private void ShowPairingQrCode()
     {
+        if (_exitRequested)
+            return;
+
         if (_qrCodeWindow is not null)
         {
             _qrCodeWindow.Activate();
@@ -566,23 +626,56 @@ internal sealed class TrayApplicationContext : ApplicationContext
         // With settings still open, ShowSettings exits once its own loop ends.
         if (_exitRequested && _settingsWindow is null)
             ExitApplication();
+        else if (_showSettingsAfterQr)
+        {
+            _showSettingsAfterQr = false;
+            ShowSettings();
+        }
     }
 
     private void ExitApplication()
     {
+        _exitRequested = true;
+        if (_exitInProgress)
+            return;
+
         // The WPF windows run their own modal loops: close them first, and
         // whoever opened them comes back here once the loop has ended.
         if (_settingsWindow is not null || _qrCodeWindow is not null)
         {
-            _exitRequested = true;
             _qrCodeWindow?.Close();
             _settingsWindow?.CloseWithoutSaving();
             return;
         }
 
+        _exitInProgress = true;
+        _ = CompleteExitAsync();
+    }
+
+    private async Task CompleteExitAsync()
+    {
         _trayIcon.Visible = false;
+        ToastNotificationManagerCompat.OnActivated -= OnToastActivated;
+        _otpPopup?.Close();
         _clipboardWatcher.Dispose();
-        _ = _server.StopAsync();
-        Application.Exit();
+
+        // Finish using the current config and port before the next instance starts.
+        await _settingsLock.WaitAsync();
+        try
+        {
+            try { await _serverStart; }
+            catch when (_serverStart.IsFaulted) { }
+
+            await _server.StopAsync();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+        }
+        finally
+        {
+            _settingsLock.Release();
+            Application.Exit();
+        }
     }
 }

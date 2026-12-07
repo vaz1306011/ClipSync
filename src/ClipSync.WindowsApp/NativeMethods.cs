@@ -1,8 +1,9 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace ClipSync.WindowsApp;
 
-/// <summary>The user32 calls shared by caret detection, the code popup and typing.</summary>
+/// <summary>Windows calls for launch activation, caret detection, the code popup and typing.</summary>
 internal static class NativeMethods
 {
     private static readonly IntPtr PerMonitorAwareV2 = new(-4);
@@ -15,6 +16,18 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(uint processId);
+
+    public static void AllowPipeServerToActivate(SafePipeHandle pipe)
+    {
+        if (GetNamedPipeServerProcessId(pipe, out var serverProcessId))
+            AllowSetForegroundWindow(serverProcessId);
+    }
 
     [DllImport("user32.dll")]
     private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
