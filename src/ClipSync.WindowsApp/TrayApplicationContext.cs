@@ -81,6 +81,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _ = NotifyIfUpdateAvailableAsync();
         RefreshStartupEntry(_config);
+
+        // Posted so the dialog opens once the message loop runs. A launch from a
+        // toast click is there to do that toast's job, not to show settings.
+        if (!_config.SilentStart && !ToastNotificationManagerCompat.WasCurrentProcessToastActivated())
+            _uiContext.Post(_ => ShowSettings(), null);
     }
 
     // Sign-in runs whatever path was saved with the setting, so a new version

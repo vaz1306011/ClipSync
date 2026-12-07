@@ -13,6 +13,8 @@ internal sealed class AppConfig
     // Replaced by Theme; still read from older configs.
     public bool? DarkTheme { get; set; }
     public bool StartOnSignIn { get; set; }
+    // Off: the settings window opens when the app starts.
+    public bool SilentStart { get; set; } = true;
     // 0: settings window, 1: pairing QR code.
     public int TrayDoubleClickAction { get; set; }
     public bool SyncPaused { get; set; }
