@@ -355,6 +355,8 @@ public partial class SettingsWindow : FluentWindow
         Close();
     }
 
+    internal bool HasPendingWork => _saving || _dialogOpen || HasChanges;
+
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
