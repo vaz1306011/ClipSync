@@ -437,7 +437,7 @@
                     <StackPanel Margin="0,0,14,0">
                         <Border Style="{StaticResource SettingsGroup}" Padding="24,28">
                             <StackPanel HorizontalAlignment="Center">
-                                <Image Width="96" Height="96" Source="Assets/ClipSync.ico"
+                                <Image Width="96" Height="96" Source="Assets/ClipSync.png"
                                        RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="ClipSync のアイコン" />
                                 <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" FontSize="28" FontWeight="SemiBold" Text="ClipSync" />
                                 <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Opacity="0.72" TextAlignment="Center" TextWrapping="Wrap"
