@@ -1,3 +1,6 @@
+using System.IO.Pipes;
+using System.Text;
+
 namespace ClipSync.WindowsApp.Tests;
 
 public class ApplicationInstanceTests
@@ -23,6 +26,34 @@ public class ApplicationInstanceTests
 
             Assert.Equal((LaunchReply)expectedReply, response);
             Assert.Equal((LaunchReply)expectedReply, await applied.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally
+        {
+            stop.Cancel();
+            await listener;
+        }
+    }
+
+    [Fact]
+    public async Task ListenerServesNextLaunchWhilePreviousLauncherIsStillConnected()
+    {
+        var pipe = $"ClipSync.Tests.{Guid.NewGuid():N}";
+        var version = new Version(3, 3, 3, 0);
+        using var stop = new CancellationTokenSource();
+        var listener = ApplicationInstance.ListenAsync(pipe, version,
+            (_, _) => Task.FromResult(LaunchReply.OpenSettings), _ => { }, stop.Token);
+
+        try
+        {
+            // Stays open past its reply, as a launcher that is slow to exit would.
+            using var previous = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.Asynchronous);
+            await previous.ConnectAsync(5000);
+            var frame = new byte[ApplicationInstance.VersionBytes];
+            Encoding.ASCII.GetBytes(version.ToString(), frame);
+            await previous.WriteAsync(frame);
+            await previous.ReadExactlyAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.Equal(LaunchReply.OpenSettings, await ApplicationInstance.ForwardAsync(pipe, version));
         }
         finally
         {

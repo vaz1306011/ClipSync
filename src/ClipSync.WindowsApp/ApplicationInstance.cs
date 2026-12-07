@@ -17,7 +17,7 @@ internal sealed class ApplicationInstance : IDisposable
     private const string InstanceName = "ClipSync.WindowsApp.SingleInstance";
     // A version has up to four Int32 components, plus separators. Use a fixed
     // size so an invalid client cannot leave the listener reading unbounded input.
-    private const int VersionBytes = 43;
+    internal const int VersionBytes = 43;
     private const PipeOptions PipeFlags = PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(45);
@@ -86,8 +86,11 @@ internal sealed class ApplicationInstance : IDisposable
             NamedPipeServerStream pipe;
             try
             {
-                pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
-                    PipeTransmissionMode.Byte, PipeFlags);
+                // A pipe instance lasts until both ends close, and the previous
+                // launcher may not have closed its end yet. A limit of one would
+                // then fail here and end the listener for good.
+                pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut,
+                    NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeFlags);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
