@@ -1,11 +1,11 @@
-"""Static checks for docs/ClipSync.shortcut against the Windows server
+"""Static checks for shortcut/ClipSync.shortcut against the Windows server
 (and for the README's share link and its QR code).
 
 The shortcut can't run outside an iPhone, but many of its bugs are visible in
 the file itself: a variable wired to an action that runs later, a GET that
 still carries a request body, a header or path the server doesn't know.
 
-Usage: python scripts/check_shortcut.py [shortcut] [server .cs dir]
+Usage: python shortcut/check_shortcut.py [shortcut] [server .cs dir]
 Exits 1 and lists the problems when any check fails.
 """
 import plistlib
@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
-SHORTCUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'docs' / 'ClipSync.shortcut'
+SHORTCUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'shortcut' / 'ClipSync.shortcut'
 SERVER = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'src' / 'ClipSync.WindowsApp' / 'Server'
 
 PREFIX = 'is.workflow.actions.'

@@ -20,7 +20,7 @@ jobs:
           python-version: "3.x"
 
       - name: Check the shortcut against the server
-        run: python scripts/check_shortcut.py
+        run: python shortcut/check_shortcut.py
 
   windows-app:
     runs-on: windows-latest

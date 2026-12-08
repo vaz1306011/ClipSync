@@ -96,7 +96,7 @@ dotnet test tests/ClipSync.WindowsApp.Tests
 ショートカットのファイルを Windows 側と照らし合わせて検査する場合（どの OS でも可）：
 
 ```bash
-python3 scripts/check_shortcut.py
+python3 shortcut/check_shortcut.py
 ```
 
 `main` への push と Pull Request では、GitHub Actions がこの 2 つを自動的に実行します。
@@ -148,7 +148,7 @@ python3 scripts/check_shortcut.py
 
 ### ショートカットの変更
 
-ショートカットの全アクション、使用している変数、Windows 側との対応は [docs/shortcut.md](docs/shortcut.md)（中国語）にまとめています。
+ショートカットの全アクション、使用している変数、Windows 側との対応は [shortcut/README.md](shortcut/README.md)（中国語）にまとめています。
 
 次の項目は両側で一致させる必要があります。片方を変えたら、もう片方も変更してください。
 
@@ -165,15 +165,15 @@ python3 scripts/check_shortcut.py
 
 1. iPhone のショートカットアプリで編集し、共有メニューから新しい iCloud リンクをコピーする
 2. この README の「iPhone」にあるリンクを差し替える。リンクの ID は文字のリンクと QR コード（[QuickChart](https://quickchart.io/) で表示している画像の URL）の 2 か所にあるので、両方を変える（QR コードの画像は保存していないので、生成し直す必要はない）。設定画面の「このアプリについて」に出すリンク（`PairingQrCode.ShortcutShareLink`）も同じものに変える。3 か所の ID が一致しているかは `check_shortcut.py` が検査する
-3. `https://www.icloud.com/shortcuts/api/records/<リンクの ID>` を開き、`fields.shortcut.value.downloadURL` の URL（`${f}` は任意のファイル名に置き換える）からダウンロードして `docs/ClipSync.shortcut` を上書きする
-4. 内容を解析して、[docs/shortcut.md](docs/shortcut.md) を更新する
+3. `https://www.icloud.com/shortcuts/api/records/<リンクの ID>` を開き、`fields.shortcut.value.downloadURL` の URL（`${f}` は任意のファイル名に置き換える）からダウンロードして `shortcut/ClipSync.shortcut` を上書きする
+4. 内容を解析して、[shortcut/README.md](shortcut/README.md) を更新する
 
 ```bash
-python3 scripts/dump_shortcut.py docs/ClipSync.shortcut
+python3 shortcut/dump_shortcut.py shortcut/ClipSync.shortcut
 ```
 
 5. 検査スクリプトで、Windows 側との食い違い（存在しないパスやヘッダー、後で実行されるアクションの出力の参照、本文付きの GET、バージョンの不一致など）がないことを確認する
 
 ```bash
-python3 scripts/check_shortcut.py
+python3 shortcut/check_shortcut.py
 ```

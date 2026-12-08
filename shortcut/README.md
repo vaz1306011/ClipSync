@@ -6,8 +6,8 @@ ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v.3.2.4**（捷�
 
 - 分享連結：https://www.icloud.com/shortcuts/3d9a38ecaf314723ba7f662fa765accd（README.md「iPhone」段落）
 - 原始檔：[ClipSync.shortcut](ClipSync.shortcut)（未簽章 binary plist，由上面連結的 `shortcut` 欄位下載）
-- 重新解析：`python scripts/dump_shortcut.py docs/ClipSync.shortcut`
-- 更新捷徑後：重新下載檔案、覆蓋 `ClipSync.shortcut`、重跑解析與 `python scripts/check_shortcut.py`，並更新本文件與 README 的連結（文字連結和 QuickChart 的 QR code 網址兩處，`check_shortcut.py` 會檢查兩處是否一致）。
+- 重新解析：`python shortcut/dump_shortcut.py shortcut/ClipSync.shortcut`
+- 更新捷徑後：重新下載檔案、覆蓋 `ClipSync.shortcut`、重跑解析與 `python shortcut/check_shortcut.py`，並更新本文件與 README 的連結（文字連結和 QuickChart 的 QR code 網址兩處，`check_shortcut.py` 會檢查兩處是否一致）。
 
 > 取得方式：`https://www.icloud.com/shortcuts/api/records/<連結ID>` 回傳 JSON，其中 `fields.shortcut.value.downloadURL`（把 `${f}` 換成任意檔名）就是未簽章的 plist。
 
