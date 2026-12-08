@@ -197,7 +197,7 @@
                                 </Border>
                                 <Border Style="{StaticResource SettingsRow}">
                                     <DockPanel>
-                                        <ui:ToggleSwitch x:Name="SilentStartBox" DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="True"
+                                        <ui:ToggleSwitch x:Name="SilentStartBox" DockPanel.Dock="Right" VerticalAlignment="Center"
                                                          AutomationProperties.Name="サイレント起動" />
                                         <StackPanel Style="{StaticResource RowText}">
                                             <TextBlock TextWrapping="Wrap" Text="サイレント起動" />
