@@ -197,6 +197,17 @@
                                 </Border>
                                 <Border Style="{StaticResource SettingsRow}">
                                     <DockPanel>
+                                        <ui:ToggleSwitch x:Name="SilentStartBox" DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="True"
+                                                         AutomationProperties.Name="サイレント起動" />
+                                        <StackPanel Style="{StaticResource RowText}">
+                                            <TextBlock TextWrapping="Wrap" Text="サイレント起動" />
+                                            <TextBlock Style="{StaticResource RowDescription}"
+                                                       Text="起動時に画面を開かず、システムトレイに常駐します。オフにすると、起動時に設定画面を開きます。" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource SettingsRow}">
+                                    <DockPanel>
                                         <ComboBox x:Name="DoubleClickActionPicker" DockPanel.Dock="Right" VerticalAlignment="Center" Width="260" SelectedIndex="0"
                                                   AutomationProperties.Name="トレイアイコンのダブルクリック時の動作">
                                             <ComboBoxItem Content="設定を開く" />
