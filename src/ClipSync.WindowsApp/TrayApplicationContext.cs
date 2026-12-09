@@ -40,6 +40,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private OtpPopupForm? _otpPopup;
 
+    // Polls the same state the settings window shows, so the notice fires
+    // exactly when that display turns from 接続中 to 未接続.
+    private readonly System.Windows.Forms.Timer _connectionTimer = new() { Interval = 1000 };
+    private bool _wasConnected;
+
     public TrayApplicationContext(Icon trayIcon)
     {
         // Clipboard access must happen on this STA UI thread; the server's handlers
@@ -78,6 +83,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _trayIcon.ContextMenuStrip = menu;
         _trayIcon.MouseDoubleClick += OnTrayDoubleClick;
+
+        _connectionTimer.Tick += (_, _) => CheckConnection();
+        _connectionTimer.Start();
 
         _ = NotifyIfUpdateAvailableAsync();
         RefreshStartupEntry(_config);
@@ -141,6 +149,28 @@ internal sealed class TrayApplicationContext : ApplicationContext
             // runs unobserved, so say it with the tray balloon instead of losing it.
             _uiContext.Post(_ => _trayIcon.ShowBalloonTip(10000, "ClipSync",
                 $"ClipSync {release.Tag} が公開されています。GitHub の Release から入手してください。", ToolTipIcon.Info), null);
+        }
+    }
+
+    private void CheckConnection()
+    {
+        var connected = GetConnectionStatus().Connected;
+        if (_wasConnected && !connected)
+            NotifyDisconnected();
+        _wasConnected = connected;
+    }
+
+    private void NotifyDisconnected()
+    {
+        const string title = "iPhone との接続が切れました";
+        try
+        {
+            new ToastContentBuilder().AddText(title).Show();
+        }
+        catch (Exception)
+        {
+            // Toasts unavailable: fall back to the tray balloon.
+            _trayIcon.ShowBalloonTip(5000, "ClipSync", title, ToolTipIcon.Warning);
         }
     }
 
@@ -659,6 +689,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private async Task CompleteExitAsync()
     {
+        _connectionTimer.Dispose();
         _trayIcon.Visible = false;
         ToastNotificationManagerCompat.OnActivated -= OnToastActivated;
         _otpPopup?.Close();
