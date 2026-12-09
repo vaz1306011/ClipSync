@@ -14,6 +14,7 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
 {
     private const int WM_CLIPBOARDUPDATE = 0x031D;
     private static readonly IntPtr HWND_MESSAGE = new(-3);
+    private const int ExifOrientationId = 0x0112;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool AddClipboardFormatListener(IntPtr hwnd);
@@ -162,24 +163,72 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             var data = payload.Data ?? [];
             var fileName = payload.FileName ?? "file";
 
-            // Always drop a real file — never try to paste as an inline bitmap.
-            // Windows only exposes ONE clipboard "winner" when both an image and
-            // a file-drop format are present (it prefers the bitmap and throws
-            // away the file name), and on machines with extra codecs installed
-            // (e.g. a HEIF extension) that silently swallows even formats we'd
-            // want to keep as real, named files. Explorer-pasteable and
-            // correctly named beats being directly pasteable as an image.
+            // Always drop a real, correctly named file so Explorer pastes it.
+            // Images also go on as a bitmap (and PNG, which keeps transparency)
+            // in the same data object, so Paint and other image editors can
+            // paste them too; each app picks the format it understands.
             var tempPath = ReceivedFilePath(fileName);
             File.WriteAllBytes(tempPath, data);
 
-            var dropList = new StringCollection { tempPath };
-            Clipboard.SetFileDropList(dropList);
+            var dataObject = new DataObject();
+            dataObject.SetFileDropList(new StringCollection { tempPath });
+
+            using var image = payload.MimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true
+                ? TryLoadImage(data)
+                : null;
+            if (image is not null)
+            {
+                dataObject.SetImage(image);
+                using var png = new MemoryStream();
+                image.Save(png, ImageFormat.Png);
+                dataObject.SetData("PNG", false, new MemoryStream(png.ToArray()));
+            }
+
+            // copy: true renders every format now, so the image can be disposed.
+            Clipboard.SetDataObject(dataObject, true);
         }
         catch (Exception)
         {
             // Malformed payload from a client (bad image bytes, clipboard locked by
             // another process, etc.) — never let this take down the whole app.
             _lastWritten = null;
+        }
+    }
+
+    /// <summary>
+    /// Decodes image bytes, or returns null for formats GDI+ can't read (e.g.
+    /// HEIC that wasn't converted), which then go on as a file only.
+    /// </summary>
+    private static Image? TryLoadImage(byte[] data)
+    {
+        try
+        {
+            using var stream = new MemoryStream(data);
+            using var decoded = Image.FromStream(stream);
+            // Copy so the bitmap no longer depends on the stream.
+            var bitmap = new Bitmap(decoded);
+            // iPhone JPEGs are often stored sideways with the rotation in EXIF,
+            // which a pasted bitmap loses; turn the pixels upright here.
+            if (Array.IndexOf(decoded.PropertyIdList, ExifOrientationId) >= 0
+                && decoded.GetPropertyItem(ExifOrientationId)?.Value is [var orientation, ..])
+            {
+                bitmap.RotateFlip(orientation switch
+                {
+                    2 => RotateFlipType.RotateNoneFlipX,
+                    3 => RotateFlipType.Rotate180FlipNone,
+                    4 => RotateFlipType.Rotate180FlipX,
+                    5 => RotateFlipType.Rotate90FlipX,
+                    6 => RotateFlipType.Rotate90FlipNone,
+                    7 => RotateFlipType.Rotate270FlipX,
+                    8 => RotateFlipType.Rotate270FlipNone,
+                    _ => RotateFlipType.RotateNoneFlipNone,
+                });
+            }
+            return bitmap;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 
