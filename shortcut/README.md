@@ -182,7 +182,7 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 214 | └└ 顯示提示 | 「ショートカットの更新が必要です」，有取消按鈕（按取消會停止捷徑） |
 | 215 | └└ 註解 | `the README always carries the current share link` |
 | 216 | └└ 取得 URL 內容 | `GET https://raw.githubusercontent.com/vaz1306011/ClipSync/main/README.md`（README 的原始內容，發布新捷徑時會更新裡面的共享連結） |
-| 217 | └└ 比對文字 | 216 的內容比對 `https://www\.icloud\.com/shortcuts/[0-9a-f]{73}`（只取 73 位十六進位 ID，避開開發說明裡的 `api/records` 範例） |
+| 217 | └└ 比對文字 | 216 的內容比對 `https://www\.icloud\.com/shortcuts/[0-9a-f]{32}`（只取 32 位十六進位 ID，避開開發說明裡的 `api/records` 範例） |
 | 218 | └└ 取得清單中的項目 | 217 的**第一個**相符項目（README「iPhone」段落的連結） |
 | 219 | └└ 如果 | 218 **有任何值** |
 | 220 | └└└ 打開 URL | 218 的 iCloud 連結（直接開啟捷徑的下載頁） |
@@ -195,7 +195,7 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 | 227 | └ 顯示通知 | 「Windows アプリを更新してください」，同步照常繼續 |
 | 228 | 結束如果 | |
 | 229 | 顯示通知 | 「Windows と同期を開始しました」，內容為 `url`（確認連線與金鑰都正常） |
-| 227 | 取得辭典 | 從 URL 內容 |
+| 230 | 取得辭典 | 從 URL 內容 |
 | 231 | 設定變數 | `InitDict` |
 | 232 | 取得辭典值 | `InitDict` 的 `updatedAt` |
 | 233 | 設定變數 | `lastKnownUpdatedAt`（先記下電腦端目前版本，所以第一輪不會誤判電腦有新內容） |
