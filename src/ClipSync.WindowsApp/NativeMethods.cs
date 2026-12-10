@@ -17,6 +17,14 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
 
+    private static readonly Guid DownloadsFolderId = new("374DE290-123F-4565-9164-39C4925E467B");
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    private static extern string SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token);
+
+    /// <summary>The user's Downloads folder, wherever they moved it. Environment.SpecialFolder lacks it.</summary>
+    public static string DownloadsFolder() => SHGetKnownFolderPath(DownloadsFolderId, 0, IntPtr.Zero);
+
     [DllImport("kernel32.dll")]
     private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
 

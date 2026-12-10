@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace ClipSync.WindowsApp.Server;
 
@@ -17,6 +18,11 @@ internal sealed class AppConfig
     public bool SilentStart { get; set; }
     // 0: settings window, 1: pairing QR code.
     public int TrayDoubleClickAction { get; set; }
+    // Where files shared from the iPhone are saved. Empty: the Downloads folder.
+    public string DownloadFolder { get; set; } = "";
+    [JsonIgnore]
+    public string DownloadFolderPath =>
+        string.IsNullOrWhiteSpace(DownloadFolder) ? NativeMethods.DownloadsFolder() : DownloadFolder;
     public bool SyncPaused { get; set; }
     public bool SyncEnabled { get; set; } = true;
     public bool SyncText { get; set; } = true;

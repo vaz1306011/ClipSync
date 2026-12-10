@@ -18,6 +18,9 @@ internal sealed record ClipboardPayload(
     byte[]? Data,
     DateTimeOffset UpdatedAt)
 {
+    /// <summary>Sent from the iPhone's share sheet, rather than by the sync loop.</summary>
+    public bool Shared { get; init; }
+
     public static ClipboardPayload ForText(string text) =>
         new(ClipboardContentType.Text, text, null, null, null, DateTimeOffset.UtcNow);
 

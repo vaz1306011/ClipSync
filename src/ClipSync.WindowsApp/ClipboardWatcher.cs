@@ -147,17 +147,19 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
     /// <summary>
     /// Writes a payload to the clipboard without re-triggering ClipboardChanged,
     /// so content synced in from another device doesn't get echoed back out.
+    /// Returns where a file payload was saved, even if the clipboard write failed.
     /// </summary>
-    public void SetClipboardPayloadWithoutNotifying(ClipboardPayload payload)
+    public string? SetClipboardPayloadWithoutNotifying(ClipboardPayload payload)
     {
         _lastWritten = payload;
+        string? path = null;
 
         try
         {
             if (payload.Type == ClipboardContentType.Text)
             {
                 Clipboard.SetText(payload.Text ?? string.Empty);
-                return;
+                return null;
             }
 
             var data = payload.Data ?? [];
@@ -167,11 +169,12 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             // Images also go on as a bitmap (and PNG, which keeps transparency)
             // in the same data object, so Paint and other image editors can
             // paste them too; each app picks the format it understands.
-            var tempPath = ReceivedFilePath(fileName);
-            File.WriteAllBytes(tempPath, data);
+            path = WriteReceivedFile(payload.Shared, fileName, data);
+            // It may have been saved under another name; reading it back has to match.
+            _lastWritten = payload with { FileName = Path.GetFileName(path) };
 
             var dataObject = new DataObject();
-            dataObject.SetFileDropList(new StringCollection { tempPath });
+            dataObject.SetFileDropList(new StringCollection { path });
 
             using var image = payload.MimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true
                 ? TryLoadImage(data)
@@ -193,6 +196,45 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             // another process, etc.) — never let this take down the whole app.
             _lastWritten = null;
         }
+
+        return path;
+    }
+
+    /// <summary>
+    /// Shared files are kept in the download folder. The sync loop's files are
+    /// only there to be pasted, so they go to %TEMP%.
+    /// </summary>
+    private string WriteReceivedFile(bool shared, string fileName, byte[] data)
+    {
+        if (shared)
+        {
+            try
+            {
+                return SaveWithoutOverwriting(_getConfig().DownloadFolderPath, fileName, data);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                // The folder can't be written (unplugged drive, no permission):
+                // %TEMP% still gets the file onto the clipboard.
+            }
+        }
+
+        var path = Path.Combine(Path.GetTempPath(), fileName);
+        File.WriteAllBytes(path, data);
+        return path;
+    }
+
+    /// <summary>Writes the file as "name (1).ext" and so on if the name is taken.</summary>
+    internal static string SaveWithoutOverwriting(string folder, string fileName, byte[] data)
+    {
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, fileName);
+
+        for (var n = 1; Path.Exists(path); n++)
+            path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(fileName)} ({n}){Path.GetExtension(fileName)}");
+
+        File.WriteAllBytes(path, data);
+        return path;
     }
 
     /// <summary>
@@ -231,9 +273,6 @@ internal sealed class ClipboardWatcher : NativeWindow, IDisposable
             return null;
         }
     }
-
-    /// <summary>Where a received file is written to be put on the clipboard.</summary>
-    internal static string ReceivedFilePath(string fileName) => Path.Combine(Path.GetTempPath(), fileName);
 
     internal static bool HasSameContent(ClipboardPayload read, ClipboardPayload written)
     {

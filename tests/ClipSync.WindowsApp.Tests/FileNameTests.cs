@@ -2,8 +2,8 @@ using ClipSync.WindowsApp.Server;
 
 namespace ClipSync.WindowsApp.Tests;
 
-// X-File-Name from the shortcut's share sheet: percent-encoded, and written to
-// %TEMP% as is, so it must decode correctly and never escape that folder.
+// X-File-Name from the shortcut's share sheet: percent-encoded, and used as the
+// saved file's name, so it must decode correctly and never escape its folder.
 public class FileNameTests
 {
     [Theory]

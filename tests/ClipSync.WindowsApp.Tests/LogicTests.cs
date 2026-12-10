@@ -36,6 +36,44 @@ public class EchoGuardTests
             ClipboardPayload.ForFile("abc.txt", "text/plain", "abc"u8.ToArray())));
 }
 
+public class SaveSharedFileTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "ClipSyncTests-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+            Directory.Delete(_folder, recursive: true);
+    }
+
+    [Fact]
+    public void Creates_a_missing_folder_and_keeps_the_name()
+    {
+        var path = ClipboardWatcher.SaveWithoutOverwriting(_folder, "a.pdf", [1]);
+
+        Assert.Equal(Path.Combine(_folder, "a.pdf"), path);
+        Assert.Equal([1], File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void Numbers_a_taken_name_instead_of_overwriting()
+    {
+        var first = ClipboardWatcher.SaveWithoutOverwriting(_folder, "a.pdf", [1]);
+        var second = ClipboardWatcher.SaveWithoutOverwriting(_folder, "a.pdf", [2]);
+        var third = ClipboardWatcher.SaveWithoutOverwriting(_folder, "a.pdf", [3]);
+
+        Assert.Equal(["a.pdf", "a (1).pdf", "a (2).pdf"], new[] { first, second, third }.Select(Path.GetFileName));
+        Assert.Equal([1], File.ReadAllBytes(first));
+    }
+
+    [Fact]
+    public void Empty_setting_means_the_downloads_folder()
+    {
+        Assert.True(Path.IsPathFullyQualified(new AppConfig().DownloadFolderPath));
+        Assert.Equal(_folder, new AppConfig { DownloadFolder = _folder }.DownloadFolderPath);
+    }
+}
+
 public class UpdateCheckerTests
 {
     [Theory]
