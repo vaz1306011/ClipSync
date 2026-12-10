@@ -44,6 +44,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     // exactly when that display turns from 接続中 to 未接続.
     private readonly System.Windows.Forms.Timer _connectionTimer = new() { Interval = 1000 };
     private bool _wasConnected;
+    private bool _settingsIntroShown;
 
     public TrayApplicationContext(Icon trayIcon)
     {
@@ -208,7 +209,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         try
         {
-            _settingsWindow = new SettingsWindow(_config, ApplySettingsAsync, ShowPairingQrCode, GetConnectionStatus);
+            _settingsWindow = new SettingsWindow(_config, ApplySettingsAsync, ShowPairingQrCode,
+                GetConnectionStatus, showIntro: !_settingsIntroShown && !_config.SilentStart);
+            _settingsIntroShown = true;
             _settingsWindow.ShowDialog();
         }
         finally
