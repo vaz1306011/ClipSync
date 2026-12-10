@@ -372,6 +372,17 @@ internal sealed class ClipSyncServer
             context.Response.StatusCode = StatusCodes.Status204NoContent;
         });
 
+        // Right after pairing, the shortcut's sync loop sends the latest SMS here
+        // once, so that Shortcuts asks whether to share messages with this host
+        // up front instead of when the first SMS arrives in the middle of
+        // syncing. The body is thrown away: it never reaches the clipboard or
+        // the OTP inbox, so an old code isn't raised as a new one.
+        app.MapPost("/probe", async context =>
+        {
+            await context.Request.Body.CopyToAsync(Stream.Null);
+            context.Response.StatusCode = StatusCodes.Status204NoContent;
+        });
+
         app.MapGet("/clipboard/meta", async context =>
         {
             await context.Response.WriteAsJsonAsync(VisibleMeta());
