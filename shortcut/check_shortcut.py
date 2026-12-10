@@ -19,6 +19,8 @@ SHORTCUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'shortcut' / 'Clip
 SERVER = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'src' / 'ClipSync.WindowsApp' / 'Server'
 
 PREFIX = 'is.workflow.actions.'
+# Path variables of the sync loop's uploads and the route each stands for.
+PATH_VARIABLES = {'{otpPath}': '/otp'}
 problems = []
 
 
@@ -133,6 +135,8 @@ def main():
         if not url.startswith('{url}'):
             continue
         path = url.removeprefix('{url}')
+        # The loop's uploads take their path from a variable (see check 9).
+        path = PATH_VARIABLES.get(path, path)
         if path not in routes:
             fail(i, f'{method} {path}: the server has no such route ({", ".join(sorted(routes))})')
         sent = headers(a)
@@ -203,6 +207,73 @@ def main():
             if (location.get('WFFileLocationType') != 'LocalStorage'
                     or location.get('fileProviderDomainID') != 'com.apple.FileProvider.LocalStorage'):
                 fail(i, f'{ident(a)} {key} is not "On My iPhone" by its File Provider domain: {location}')
+
+    # 9. The SMS permission probe. Shortcuts asks whether to share messages
+    #    with the host the first time it happens, which holds up the loop, so
+    #    right after pairing (needsSave is yes) the loop's own SMS upload sends
+    #    to /probe once, which discards the body, and then goes back to /otp.
+    #    A fixed /otp would ask mid-sync; /probe outside "if needsSave" would
+    #    swallow the messages of every start.
+    loop = next(((i, j) for i, a in enumerate(actions) if ident(a) == 'repeat.count'
+                 and params(a).get('WFControlFlowMode') == 0
+                 for j in [next(k for k in range(i + 1, len(actions))
+                                if params(actions[k]).get('GroupingIdentifier') == params(a).get('GroupingIdentifier')
+                                and params(actions[k]).get('WFControlFlowMode') == 2)]), None)
+    if not loop:
+        fail(None, 'sync loop not found')
+    else:
+        paths = {}
+        for i in range(*loop):
+            a = actions[i]
+            if ident(a) == 'downloadurl' and params(a).get('WFHTTPMethod') == 'POST':
+                path = text_of(params(a).get('WFURL')).removeprefix('{url}')
+                paths.setdefault(path, []).append(i)
+        for path in ('/otp', '/probe'):
+            for i in paths.get(path, []):
+                fail(i, f'the sync loop posts to a fixed {path}; use {{otpPath}}')
+        if len(paths.get('{otpPath}', [])) != 1:
+            fail(None, f'the sync loop should post to {{url}}{{otpPath}} once, found {len(paths.get("{otpPath}", []))}')
+
+    open_ifs = []
+    probe_set = real_set_in_loop = False
+    for i, a in enumerate(actions):
+        p = params(a)
+        if ident(a) == 'conditional':
+            if p.get('WFControlFlowMode') == 0:
+                open_ifs.append(p)
+            elif p.get('WFControlFlowMode') == 2 and open_ifs:
+                open_ifs.pop()
+        if ident(a) != 'setvariable' or p.get('WFVariableName') != 'otpPath':
+            continue
+        source = next(iter(output_refs(p.get('WFInput'))), None)
+        value = text_of(params(actions[position[source]]).get('WFTextActionText')) if source in position else None
+        if value == '/probe':
+            probe_set = True
+            if not any('needsSave' in str(c.get('WFInput')) and c.get('WFConditionalActionString') == 'yes'
+                       for c in open_ifs):
+                fail(i, 'otpPath becomes /probe outside "if needsSave is yes"')
+        elif value == '/otp' and loop and loop[0] < i < loop[1]:
+            real_set_in_loop = True
+    if not probe_set:
+        fail(None, 'otpPath is never set to /probe, so the first SMS asks for permission mid-sync')
+    if not real_set_in_loop:
+        fail(None, 'otpPath never goes back to /otp inside the loop')
+
+    # 10. Shortcuts counts an empty text as having a value, so "has any value"
+    #     on a variable that is ever set to an empty text is always true (a
+    #     clipboard probe once copied "ClipSync: " on every pass this way).
+    empty_set = {params(a)['WFVariableName'] for a in actions
+                 if ident(a) == 'setvariable'
+                 and any(ident(actions[position[r]]) == 'gettext'
+                         and text_of(params(actions[position[r]]).get('WFTextActionText', '')) == ''
+                         for r in output_refs(params(a).get('WFInput')) if r in position)}
+    for i, a in enumerate(actions):
+        p = params(a)
+        if ident(a) != 'conditional' or p.get('WFControlFlowMode') != 0 or p.get('WFCondition') not in (100, 101):
+            continue
+        name = p.get('WFInput', {}).get('Variable', {}).get('Value', {}).get('VariableName')
+        if name in empty_set:
+            fail(i, f'"has any value" on {name}, which is set to an empty text somewhere: always true')
 
     if problems:
         print(f'{SHORTCUT.name}: {len(problems)} problem(s)')

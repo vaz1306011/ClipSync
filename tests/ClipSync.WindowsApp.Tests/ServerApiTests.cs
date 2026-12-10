@@ -139,6 +139,32 @@ public sealed class ServerApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Probe_is_discarded_and_leaves_clipboard_and_otp_alone()
+    {
+        await UploadText("before");
+        var before = (await Meta()).GetProperty("updatedAt").GetString();
+        var codes = new List<string>();
+        _server.OtpReceived += (_, code) => codes.Add(code);
+
+        foreach (var body in new[] { "copied on the phone", "Your code is 123456" })
+        {
+            var response = await _http.SendAsync(WithBody(Request(HttpMethod.Post, "/probe"), Encoding.UTF8.GetBytes(body)));
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        Assert.Equal(before, (await Meta()).GetProperty("updatedAt").GetString());
+        Assert.Single(_received);
+        Assert.Empty(codes);
+    }
+
+    [Fact]
+    public async Task Probe_needs_the_key()
+    {
+        var response = await _http.SendAsync(WithBody(Request(HttpMethod.Post, "/probe", "wrong"), [1]));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Paused_upload_is_not_accepted_and_meta_does_not_move()
     {
         await UploadText("before");
