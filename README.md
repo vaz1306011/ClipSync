@@ -10,11 +10,11 @@ Windows と iPhone の間でクリップボードをリアルタイムに同期�
 
 ### iPhone
 
-[Shortcuts ショートカットを開く](https://www.icloud.com/shortcuts/3d9a38ecaf314723ba7f662fa765accd)
+[Shortcuts ショートカットを開く](https://www.icloud.com/shortcuts/914821a1057f46de927d4d5a08241b93)
 
 Safari でリンクを開き、「ショートカットを追加」をタップして保存します。下の QR コードを iPhone のカメラで読み取ってもリンクを開けます。
 
-<img src="https://quickchart.io/qr?text=https%3A%2F%2Fwww.icloud.com%2Fshortcuts%2F3d9a38ecaf314723ba7f662fa765accd&size=200" alt="ショートカットのダウンロード用 QR コード" width="200">
+<img src="https://quickchart.io/qr?text=https%3A%2F%2Fwww.icloud.com%2Fshortcuts%2F914821a1057f46de927d4d5a08241b93&size=200" alt="ショートカットのダウンロード用 QR コード" width="200">
 
 ## 使い方
 

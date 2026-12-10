@@ -1,10 +1,10 @@
 # 捷徑端（iPhone Shortcuts）
 
-ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v.3.2.4**（捷徑內的版本 `shortcutVersion` = 1），共 **326 個動作**。
+ClipSync 的 iPhone 端是 iOS「捷徑」，名稱 **ClipSync v3.3.0**（捷徑內的版本 `shortcutVersion` = 1），共 **326 個動作**。
 
 本文件是從實際捷徑檔解析出來的，動作編號與捷徑 App 裡由上到下的順序一致（註解也算一個動作）。
 
-- 分享連結：https://www.icloud.com/shortcuts/3d9a38ecaf314723ba7f662fa765accd（README.md「iPhone」段落）
+- 分享連結：https://www.icloud.com/shortcuts/914821a1057f46de927d4d5a08241b93（README.md「iPhone」段落）
 - 原始檔：[ClipSync.shortcut](ClipSync.shortcut)（未簽章 binary plist，由上面連結的 `shortcut` 欄位下載）
 - 重新解析：`python shortcut/dump_shortcut.py shortcut/ClipSync.shortcut`
 - 更新捷徑後：重新下載檔案、覆蓋 `ClipSync.shortcut`、重跑解析與 `python shortcut/check_shortcut.py`，並更新本文件與 README 的連結（文字連結和 QuickChart 的 QR code 網址兩處，`check_shortcut.py` 會檢查兩處是否一致）。
@@ -342,7 +342,8 @@ Windows 端程式以「檔案名稱 + 方法名稱」標示位置（例如 `Clip
 
 | 日期 | commit | 連結 ID | 備註 |
 |---|---|---|---|
-| 2026-12-06 | — | `3d9a38ecaf314723ba7f662fa765accd` | 目前版本 ClipSync v.3.2.4：分享表單的上傳（74、89、94）加上 `X-ClipSync-Share: 1`，Windows 端據此對分享的網址與檔案跳通知（`shortcutVersion` 維持 1，舊版仍可使用，只是分享網址時不通知） |
+| 2026-12-10 | — | `914821a1057f46de927d4d5a08241b93` | 目前版本 ClipSync v3.3.0：「我的iPhone」的位置（6、7、121、159、184、289）加上 `fileProviderDomainID`（`com.apple.FileProvider.LocalStorage`）。v.3.2.3 只有 `LocalStorage`，iOS 27 以前讀不到；只用捷徑預設資料夾則需要 iCloud Drive，關掉時會顯示位置不存在 |
+| 2026-12-06 | — | `3d9a38ecaf314723ba7f662fa765accd` | ClipSync v.3.2.4：分享表單的上傳（74、89、94）加上 `X-ClipSync-Share: 1`，Windows 端據此對分享的網址與檔案跳通知（`shortcutVersion` 維持 1，舊版仍可使用，只是分享網址時不通知） |
 | 2026-12-04 | — | `4baf19eea8164e9da471c6d11fa74959` | ClipSync v.3.2.3：「我的iPhone」的位置（6、7、121、159、184、289）從裝置專屬的絕對路徑改成「On My iPhone」（LocalStorage），不再依賴原本那台 iPhone 的 App Group 路徑 |
 | 2026-12-02 | — | `0c43875a5bbd456ab1e731990c5feacf` | ClipSync v3.2.2：從 Safari 拷貝的網址（網址列、拷貝連結）在同步迴圈裡改成以文字送出，不再變成 html 檔（223–234） |
 | 2026-12-02 | — | `dd28baaf068d498389f317f5065c1667` | ClipSync v3.2.1：設定檔改成先轉成辭典再儲存（121、159、184、289 前），修正 v3.2.0 把設定存成 `clipsync-config.json.txt`、每次啟動都要求掃 QR 的問題 |
