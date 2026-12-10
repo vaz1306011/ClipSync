@@ -27,7 +27,7 @@ public partial class SettingsWindow : FluentWindow
     private Task _dialogClosed = Task.CompletedTask;
 
     internal SettingsWindow(AppConfig config, Func<AppConfig, Task> applySettings, Action showPairingQrCode,
-        Func<ConnectionStatus> getConnectionStatus)
+        Func<ConnectionStatus> getConnectionStatus, bool showIntro)
     {
         _showPairingQrCode = showPairingQrCode;
         _applySettings = applySettings;
@@ -55,6 +55,42 @@ public partial class SettingsWindow : FluentWindow
         _connectionTimer.Tick += (_, _) => UpdateConnectionStatus();
         _connectionTimer.Start();
         Closed += (_, _) => _connectionTimer.Stop();
+
+        if (showIntro && !SystemParameters.HighContrast)
+            PrepareFirstLaunchAnimation();
+    }
+
+    private void PrepareFirstLaunchAnimation()
+    {
+        var animation = new FirstLaunchAnimation(Background, SettingsTitleIcon);
+        animation.Completed += Finish;
+        IntroHost.Children.Add(animation);
+        IntroHost.Visibility = Visibility.Visible;
+        SettingsTitleIcon.Opacity = 0;
+        ContentRendered += Start;
+        PreviewKeyDown += Skip;
+        Closed += OnClosed;
+
+        void Start(object? sender, EventArgs e)
+        {
+            ContentRendered -= Start;
+            animation.Start();
+        }
+
+        void Skip(object sender, System.Windows.Input.KeyEventArgs e) => Finish();
+
+        void OnClosed(object? sender, EventArgs e) => Finish();
+
+        void Finish()
+        {
+            animation.Stop();
+            ContentRendered -= Start;
+            PreviewKeyDown -= Skip;
+            Closed -= OnClosed;
+            SettingsTitleIcon.Opacity = 1;
+            IntroHost.Visibility = Visibility.Collapsed;
+            IntroHost.Children.Clear();
+        }
     }
 
     /// <summary>The release version (stamped with -p:Version), without the build's commit hash.</summary>

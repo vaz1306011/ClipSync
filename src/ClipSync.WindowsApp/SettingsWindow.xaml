@@ -67,7 +67,7 @@
         <StackPanel Grid.Row="0">
             <ui:TitleBar Title="ClipSync の設定" ShowMinimize="True" ShowMaximize="True" ShowClose="True">
                 <ui:TitleBar.Icon>
-                    <ui:ImageIcon Source="Assets/ClipSync.ico" />
+                    <ui:ImageIcon x:Name="SettingsTitleIcon" Source="Assets/ClipSync.ico" />
                 </ui:TitleBar.Icon>
             </ui:TitleBar>
             <TextBlock Margin="28,8,28,18" Opacity="0.72" Text="ClipSync の動作と接続を設定します。" />
@@ -513,5 +513,6 @@
 
         <!-- Confirmations show here, so they follow the window's theme instead of the system's. -->
         <ui:ContentDialogHost x:Name="DialogHost" Grid.RowSpan="3" IsDisableSiblingsEnabled="True" />
+        <Grid x:Name="IntroHost" Grid.RowSpan="3" Visibility="Collapsed" Background="Transparent" ClipToBounds="True" />
     </Grid>
 </ui:FluentWindow>
