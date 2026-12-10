@@ -296,9 +296,10 @@ internal sealed class ClipSyncServer
                 return;
             }
 
+            payload = payload with { Shared = IsSharedItem(context.Request, payload) };
             _store.Set(payload);
             RemoteClipboardReceived?.Invoke(this, payload);
-            if (IsSharedItem(context.Request, payload))
+            if (payload.Shared)
                 SharedItemReceived?.Invoke(this, payload);
             await BroadcastMetaAsync(payload);
 

@@ -218,6 +218,17 @@
                                 </Border>
                                 <Border Style="{StaticResource SettingsRow}">
                                     <DockPanel>
+                                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="フォルダーを選択" Click="ChooseDownloadFolder_Click" />
+                                        <StackPanel Style="{StaticResource RowText}">
+                                            <TextBlock TextWrapping="Wrap" Text="ダウンロード先" />
+                                            <TextBlock Style="{StaticResource RowDescription}"
+                                                       Text="iPhone の共有メニューから送ったファイルを保存します。" />
+                                            <TextBlock x:Name="DownloadFolderText" Style="{StaticResource RowDescription}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource SettingsRow}">
+                                    <DockPanel>
                                         <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="すべての設定をリセット" Click="ResetSettings_Click" />
                                         <StackPanel Style="{StaticResource RowText}">
                                             <TextBlock TextWrapping="Wrap" Text="設定の初期化" />

@@ -466,33 +466,36 @@ internal sealed class TrayApplicationContext : ApplicationContext
         // Fired from the server's async request handling, not the UI thread.
         _uiContext.Post(_ =>
         {
-            if (ReferenceEquals(sender, _server) && _config.AllowsClipboard(payload))
+            // Shared items are written by OnSharedItemReceived, which needs the saved path.
+            if (!payload.Shared && ReferenceEquals(sender, _server) && _config.AllowsClipboard(payload))
                 _clipboardWatcher.SetClipboardPayloadWithoutNotifying(payload);
         }, null);
     }
 
     private void OnSharedItemReceived(object? sender, ClipboardPayload payload)
     {
-        // Posted after the clipboard write above, so a shared file already exists.
         _uiContext.Post(_ =>
         {
             if (ReferenceEquals(sender, _server) && _config.AllowsClipboard(payload))
-                NotifySharedItem(payload);
+                NotifySharedItem(payload, _clipboardWatcher.SetClipboardPayloadWithoutNotifying(payload));
         }, null);
     }
 
-    private void NotifySharedItem(ClipboardPayload payload)
+    private void NotifySharedItem(ClipboardPayload payload, string? savedPath)
     {
         var isFile = payload.Type == ClipboardContentType.File;
         var title = isFile ? "iPhone からファイルを受け取りました" : "iPhone から URL を受け取りました";
-        var content = isFile ? payload.FileName ?? "file" : payload.Text!.Trim();
+        var content = isFile ? Path.GetFileName(savedPath) ?? payload.FileName ?? "file" : payload.Text!.Trim();
 
         try
         {
             var toast = new ToastContentBuilder().AddText(title).AddText(content);
 
             if (isFile)
-                toast.AddArgument(SharedFileArgument, content).AddText("クリックでフォルダーに表示");
+            {
+                if (savedPath is not null)
+                    toast.AddArgument(SharedFileArgument, savedPath).AddText("クリックでフォルダーに表示");
+            }
             else if (content.Length <= MaxToastUrlLength)
                 toast.AddArgument(SharedUrlArgument, content).AddText("クリックで開く");
 
@@ -511,10 +514,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
-    private static void ShowSharedFile(string fileName)
+    private static void ShowSharedFile(string path)
     {
-        // Only the name travels in the toast, so it can't point anywhere else.
-        var path = ClipboardWatcher.ReceivedFilePath(Path.GetFileName(fileName));
+        // Only selects the file in Explorer; nothing is opened or run.
         if (File.Exists(path))
             Process.Start("explorer.exe", $"/select,\"{path}\"");
     }

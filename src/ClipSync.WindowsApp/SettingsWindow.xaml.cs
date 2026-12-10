@@ -19,6 +19,8 @@ public partial class SettingsWindow : FluentWindow
     private readonly DispatcherTimer _connectionTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private AppConfig _savedConfig;
     private string _sharedKey;
+    // Empty: the Downloads folder.
+    private string _downloadFolder = "";
     private bool _showKey;
     private object?[] _savedValues;
     private bool _saving;
@@ -191,6 +193,8 @@ public partial class SettingsWindow : FluentWindow
         PortBox.Text = config.Port.ToString();
         KeywordsBox.Text = config.OtpKeywords;
         PatternBox.Text = config.OtpPattern;
+        _downloadFolder = config.DownloadFolder;
+        DownloadFolderText.Text = config.DownloadFolderPath;
     }
 
     private object?[] CaptureSettingsValues() =>
@@ -200,7 +204,8 @@ public partial class SettingsWindow : FluentWindow
         FileLimitBox.Text.Trim(), IgnoreLocalFilesBox.IsChecked, NotificationModePicker.SelectedIndex,
         CopyOtpAutomaticallyBox.IsChecked, PopupSecondsBox.Text.Trim(), DetectOtpBox.IsChecked,
         KeywordsBox.Text, PatternBox.Text.Trim(), NormalizeOtpBox.IsChecked, ExcludeOtpUrlsBox.IsChecked,
-        PortBox.Text.Trim(), _sharedKey, DoubleClickActionPicker.SelectedIndex, SilentStartBox.IsChecked
+        PortBox.Text.Trim(), _sharedKey, DoubleClickActionPicker.SelectedIndex, SilentStartBox.IsChecked,
+        _downloadFolder
     ];
 
     private void OnSettingsEdited(object sender, RoutedEventArgs e) => UpdateApplyButton();
@@ -224,6 +229,23 @@ public partial class SettingsWindow : FluentWindow
         }
 
         _showPairingQrCode();
+    }
+
+    private void ChooseDownloadFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "ダウンロード先を選択",
+            InitialDirectory = DownloadFolderText.Text,
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        // Choosing Downloads goes back to the default, which follows the folder if it moves.
+        var isDefault = string.Equals(dialog.FolderName, NativeMethods.DownloadsFolder(), StringComparison.OrdinalIgnoreCase);
+        _downloadFolder = isDefault ? "" : dialog.FolderName;
+        DownloadFolderText.Text = dialog.FolderName;
+        UpdateApplyButton();
     }
 
     private void ShowKey_Click(object sender, RoutedEventArgs e)
@@ -329,6 +351,7 @@ public partial class SettingsWindow : FluentWindow
         next.OtpPattern = PatternBox.Text.Trim();
         OtpExtractor.ValidatePatterns(PatternBox.Text);
         next.SharedSecret = _sharedKey;
+        next.DownloadFolder = _downloadFolder;
         return next;
     }
 

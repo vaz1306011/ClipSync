@@ -165,6 +165,7 @@ public sealed class ServerApiTests : IAsyncLifetime
             ("X-Content-Type", "text"), ("X-ClipSync-Share", "1")));
 
         Assert.Equal(["a.pdf", "https://example.com/page"], _shared.Select(p => p.FileName ?? p.Text));
+        Assert.All(_received, p => Assert.True(p.Shared));
     }
 
     [Fact]
@@ -176,6 +177,7 @@ public sealed class ServerApiTests : IAsyncLifetime
             ("X-Content-Type", "text"), ("X-ClipSync-Share", "1")));
 
         Assert.Equal(3, _received.Count);
+        Assert.All(_received, p => Assert.False(p.Shared));
         Assert.Empty(_shared);
     }
 
