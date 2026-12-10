@@ -1,5 +1,7 @@
+using System.Net;
 using System.Text;
 using ClipSync.WindowsApp.Server;
+using Microsoft.AspNetCore.Http;
 
 namespace ClipSync.WindowsApp.Tests;
 
@@ -206,4 +208,44 @@ public class StartupEntryTests
     [InlineData("\"C:\\Program Files\\dotnet\\dotnet.exe\"", null)]
     public void Finds_the_app_file(string command, string? expected) =>
         Assert.Equal(expected, TrayApplicationContext.RegisteredAppPath(command));
+}
+
+// Which requests count as the phone syncing, for the connection status and the
+// disconnect notification. 192.0.2.x is a documentation range, never this PC.
+public class ContactTests
+{
+    private static HttpContext Request(string address, params (string Name, string Value)[] headers)
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse(address);
+        foreach (var (name, value) in headers)
+            context.Request.Headers[name] = value;
+        return context;
+    }
+
+    [Fact]
+    public void Sync_loop_upload_counts() =>
+        Assert.Equal(IPAddress.Parse("192.0.2.10"),
+            ClipSyncServer.ContactAddress(Request("192.0.2.10", ("X-Content-Type", "file"), ("X-Extension", "png"))));
+
+    [Fact]
+    public void Ipv4_mapped_address_is_recorded_as_ipv4() =>
+        Assert.Equal(IPAddress.Parse("192.0.2.10"),
+            ClipSyncServer.ContactAddress(Request("::ffff:192.0.2.10")));
+
+    [Theory]
+    [InlineData("text")]
+    [InlineData("file")]
+    public void Marked_share_sheet_upload_does_not_count(string contentType) =>
+        Assert.Null(ClipSyncServer.ContactAddress(
+            Request("192.0.2.10", ("X-Content-Type", contentType), ("X-ClipSync-Share", "1"))));
+
+    [Fact]
+    public void Shared_file_from_an_older_shortcut_does_not_count() =>
+        Assert.Null(ClipSyncServer.ContactAddress(
+            Request("192.0.2.10", ("X-Content-Type", "file"), ("X-File-Name", "a.pdf"))));
+
+    [Fact]
+    public void Request_from_this_pc_does_not_count() =>
+        Assert.Null(ClipSyncServer.ContactAddress(Request("127.0.0.1")));
 }

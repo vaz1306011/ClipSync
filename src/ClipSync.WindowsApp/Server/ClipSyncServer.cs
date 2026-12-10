@@ -62,7 +62,10 @@ internal sealed class ClipSyncServer
 
     private volatile ClientContact? _lastContact;
 
-    /// <summary>The last authorized request from another device, if any.</summary>
+    /// <summary>
+    /// The last authorized request from another device, if any. Uploads from
+    /// the share sheet don't count (see <see cref="ContactAddress"/>).
+    /// </summary>
     public ClientContact? LastContact => _lastContact;
 
     /// <summary>Whether a device is syncing now: it holds a socket open or called recently.</summary>
@@ -82,12 +85,26 @@ internal sealed class ClipSyncServer
 
     private void RecordContact(HttpContext context)
     {
+        if (ContactAddress(context) is { } address)
+            _lastContact = new ClientContact(DateTimeOffset.Now, address);
+    }
+
+    /// <summary>
+    /// The phone's address when this request shows it syncing, or null when
+    /// the request says nothing about that.
+    /// </summary>
+    internal static IPAddress? ContactAddress(HttpContext context)
+    {
+        // The share sheet sends one item and stops, so counting it would show
+        // the phone as connected and then report that the connection was lost.
+        if (IsFromShareSheet(context.Request))
+            return null;
+
         // Requests from this PC itself say nothing about the phone.
         if (context.Connection.RemoteIpAddress is not { } address || IsFromThisPc(address))
-            return;
+            return null;
 
-        _lastContact = new ClientContact(
-            DateTimeOffset.Now, address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
+        return address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
     }
 
     // Loopback, or one of this PC's own addresses (a local client may use the
@@ -480,14 +497,14 @@ internal sealed class ClipSyncServer
     };
 
     // The share sheet marks its uploads with a header. Shortcuts from before it
-    // still give away a shared file, as only the share sheet sends a file name.
-    private static bool IsSharedItem(HttpRequest request, ClipboardPayload payload)
-    {
-        var marked = request.Headers[ShareHeader] == "1"
-            || (request.Headers[ContentTypeHeader] == "file" && request.Headers[FileNameHeader].ToString().Length > 0);
+    // still give away a shared file, as only the share sheet sends a file name;
+    // text and web addresses they share look the same as the sync loop's.
+    private static bool IsFromShareSheet(HttpRequest request) =>
+        request.Headers[ShareHeader] == "1"
+        || (request.Headers[ContentTypeHeader] == "file" && request.Headers[FileNameHeader].ToString().Length > 0);
 
-        return marked && (payload.Type == ClipboardContentType.File || IsWebAddress(payload.Text));
-    }
+    private static bool IsSharedItem(HttpRequest request, ClipboardPayload payload) =>
+        IsFromShareSheet(request) && (payload.Type == ClipboardContentType.File || IsWebAddress(payload.Text));
 
     /// <summary>Whether the text is nothing but an http or https address.</summary>
     internal static bool IsWebAddress(string? text)
