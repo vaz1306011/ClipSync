@@ -189,6 +189,21 @@ def main():
     elif link_ids and app_link.group(1) != link_ids[0]:
         fail(None, f'PairingQrCode.ShortcutShareLink is {app_link.group(1)}, the README link is {link_ids[0]}')
 
+    # 8. Every file location is "On My iPhone" by its File Provider domain, which
+    #    resolves on any device, any iOS version and with iCloud Drive off: an
+    #    absolute path only exists on the device that saved it, LocalStorage
+    #    without the domain fails before iOS 27, and the Shortcuts folder needs
+    #    iCloud Drive.
+    for i, a in enumerate(actions):
+        for key in ('WFFolder', 'WFFile'):
+            target = params(a).get(key)
+            if not isinstance(target, dict) or 'fileLocation' not in target:
+                continue
+            location = target['fileLocation']
+            if (location.get('WFFileLocationType') != 'LocalStorage'
+                    or location.get('fileProviderDomainID') != 'com.apple.FileProvider.LocalStorage'):
+                fail(i, f'{ident(a)} {key} is not "On My iPhone" by its File Provider domain: {location}')
+
     if problems:
         print(f'{SHORTCUT.name}: {len(problems)} problem(s)')
         for problem in problems:
